@@ -291,3 +291,51 @@ test('the desktop reports its version and finds newer releases without downloadi
   mockFetch = async () => { throw Error('offline'); };
   assert.equal((await call('/update')).data.state, 'unknown');
 });
+
+test('the desktop loads a public site as Markdown into a project, the demo refuses', async () => {
+  const project = (await call('/projects', 'POST', { name: 'Doku' })).data;
+  const pages = {
+    '/robots.txt': { type: 'text/plain', body: 'User-agent: *\nDisallow: /privat/\n' },
+    '/': { type: 'text/html', body: '<html><head><title>Doku</title></head><body><h1>Start</h1><p>Hallo &amp; willkommen</p>'
+      + '<a href="/einfuehrung">Einführung</a><a href="/privat/geheim">Privat</a><a href="https://fremd.example/">Fremd</a></body></html>' },
+    '/einfuehrung': { type: 'text/html', body: '<html><head><title>Einführung</title></head><body><p>Erste Schritte.</p></body></html>' },
+    '/privat/geheim': { type: 'text/html', body: '<html><body><p>Sperrzone</p></body></html>' },
+  };
+  mockFetch = async (url) => {
+    const entry = pages[new URL(url).pathname];
+    return new Response(entry ? entry.body : '', { status: entry ? 200 : 404, headers: { 'content-type': entry?.type || 'text/html' } });
+  };
+  const result = await call('/crawl', 'POST', { startUrl: 'https://doku.example/', projectId: project.id, prefix: 'doku/', maxPages: 5 });
+  assert.equal(result.status, 201);
+  assert.deepEqual(result.data.saved.map((page) => page.path).sort(), ['doku/einfuehrung.md', 'doku/index.md']);
+  assert.deepEqual(result.data.blocked, ['https://doku.example/privat/geheim']);
+  assert.equal(result.data.truncated, false);
+  const listed = async () => (await call('/bootstrap')).data.files.filter((file) => file.projectId === project.id);
+  const files = await listed();
+  assert.equal(files.length, 2);
+  assert.equal(files.every((file) => file.mime === 'text/markdown'), true);
+  const stored = (await call(`/files/${files.find((file) => file.path === 'doku/index.md').id}`)).data.data;
+  assert.match(Buffer.from(stored, 'base64').toString(), /^# Doku\n\nQuelle: https:\/\/doku\.example\/\n\n# Start\n\nHallo & willkommen/);
+  const again = await call('/crawl', 'POST', { startUrl: 'https://doku.example/', projectId: project.id, prefix: 'doku/' });
+  assert.deepEqual([again.data.saved.length, again.data.skipped.length], [0, 2]);
+  assert.equal((await listed()).length, 2);
+  // Local addresses, plain http and credentials in the URL are refused before anything is fetched.
+  for (const startUrl of ['http://doku.example/', 'https://127.0.0.1:17654/', 'https://nas.local/', 'https://user:pw@doku.example/', 'ftp://doku.example/', '']) {
+    const refused = await call('/crawl', 'POST', { startUrl, projectId: project.id });
+    assert.equal(refused.status, 400, startUrl);
+  }
+  const demoPort = port + 1;
+  const demoServer = createServer();
+  await new Promise((resolve) => demoServer.listen(demoPort, '127.0.0.1', resolve));
+  const demoService = createApi({ demo: true, port: demoPort, desktopToken });
+  demoServer.on('request', demoService.handler);
+  try {
+    const response = await fetch(`http://127.0.0.1:${demoPort}/api/crawl`, { method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${desktopToken}` }, body: JSON.stringify({ startUrl: 'https://doku.example/' }) });
+    assert.equal(response.status, 409);
+    assert.match((await response.json()).error, /Desktop-App/);
+  } finally {
+    await new Promise((resolve) => { demoServer.close(resolve); demoServer.closeAllConnections(); });
+    demoService.store.close();
+  }
+});

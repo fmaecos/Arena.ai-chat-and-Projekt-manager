@@ -8,6 +8,7 @@ import { answerAssistant, transcribe } from './assistant.mjs';
 import { ArchiveAgent } from './archive-agent.mjs';
 import { demoAgentServices, demoScope } from './demo-agent.mjs';
 import { appVersion, updateStatus } from './update.mjs';
+import { importCrawl } from './crawler.mjs';
 
 const isToken = (a, b) => {
   if (typeof a !== 'string' || typeof b !== 'string' || !b) return false;
@@ -234,6 +235,10 @@ export function createApi({ filename = ':memory:', demo = false, desktopToken = 
         if (method === 'GET') return reply(store.file(fileId));
         if (method === 'PATCH') return reply(store.editFile(fileId, await body()));
         if (method === 'DELETE') { store.deleteFile(fileId); return reply({ deleted: true }); }
+      }
+      if (method === 'POST' && pathname === '/api/crawl') {
+        if (demo) throw new AppError(409, 'Web-Quellen lassen sich nur in der Desktop-App laden.');
+        return reply(await importCrawl(store, await body(), fetcher), 201);
       }
       if (method === 'POST' && pathname === '/api/browser/commands') return reply(channel.enqueue(await body()), 201);
       const commandId = pathname.match(/^\/api\/browser\/commands\/([\w-]+)$/)?.[1];

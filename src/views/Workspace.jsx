@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Archive, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Chrome, CircleDashed, Copy, Database, Download, Ellipsis, ExternalLink, FileText, Folder, FolderOpen, FolderPlus, Link2, ListFilter, ListTodo, LoaderCircle, MessageSquare, Monitor, Pencil, Plus, Radio, RefreshCw, Search, ShieldCheck, Trash2, Upload } from 'lucide-react';
+import { Archive, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Chrome, CircleDashed, Copy, Database, Download, Ellipsis, ExternalLink, FileText, Folder, FolderOpen, FolderPlus, Globe, Link2, ListFilter, ListTodo, LoaderCircle, MessageSquare, Monitor, Pencil, Plus, Radio, RefreshCw, Search, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import { api, copyText, download, exportChat, openExternal } from '../api.js';
 import { Transcript } from '../components/Transcript.jsx';
 import { Button, Empty, ErrorLine, FileIcon, formatDate, formatSize, IconButton, Menu, MenuItem, modeNames, PlatformIcon, platformNames, ProjectSymbol, StatusDot } from '../components/ui.jsx';
@@ -159,7 +159,10 @@ export function ProjectsView({ data, view, navigate, dialog, notify, reload }) {
       <div className="section-caption"><h2>Archivierte Chats</h2><span>{shownChats.length} Chats</span></div>
       {project.stages?.length > 0 && <nav className="project-phase-nav switch-tabs" aria-label="Projektphasen">{['', ...project.stages, '#ohne'].map((stage) => <button type="button" key={stage} className={selectedPhase === stage ? 'selected' : ''} aria-pressed={selectedPhase === stage} onClick={() => setPhase({ project: project.id, stage })}>{stage === '#ohne' ? 'Ohne Phase' : stage || 'Alle Phasen'}</button>)}</nav>}
       {shownChats.length ? <ChatRows chats={shownChats} projects={data.projects} compact onOpen={(chat) => navigate({ page: 'archive', id: chat.id, from: view })} /> : <div className="card compact-empty">Beim Sichern oder Bearbeiten eines Chats kannst du dieses Projekt auswählen.</div>}
-      <div className="section-caption project-files-caption"><h2>Projektdateien</h2><button className="inline-button" onClick={() => dialog({ kind: 'import', projectId: project.id })}><Plus size={15} /> Importieren</button></div>
+      <div className="section-caption project-files-caption"><h2>Projektdateien</h2><span className="caption-actions">
+        <button className="inline-button" onClick={() => dialog({ kind: 'crawl', projectId: project.id })}><Globe size={15} /> Web-Quelle laden</button>
+        <button className="inline-button" onClick={() => dialog({ kind: 'import', projectId: project.id })}><Plus size={15} /> Importieren</button>
+      </span></div>
       {files.length ? <div className="item-list compact-list">{files.slice(0, 12).map((file) => <button className="item-row" type="button" key={file.id} onClick={() => dialog({ kind: 'file', file })}>
         <span className="file-symbol"><FileIcon file={file} /></span><span className="item-copy"><strong>{file.name}</strong><span>{file.path}</span></span><span className="item-date">{formatSize(file.size)}</span><ArrowUpRight className="item-arrow" size={16} />
       </button>)}</div> : <div className="card compact-empty">Noch keine Dateien in diesem Projekt.</div>}
