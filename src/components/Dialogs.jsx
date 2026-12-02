@@ -169,6 +169,41 @@ function ImportDialog({ config, data, close, changed, notify }) {
   </Modal>;
 }
 
+function CrawlDialog({ config, data, close, changed, notify }) {
+  const project = data.projects.find((item) => item.id === config.projectId);
+  const [startUrl, setStartUrl] = useState('');
+  const [prefix, setPrefix] = useState('');
+  const [maxPages, setMaxPages] = useState(20);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function run(event) {
+    event.preventDefault(); if (busy) return;
+    setBusy(true); setError('');
+    try {
+      const result = await api('/crawl', 'POST', { startUrl, projectId: config.projectId, prefix, maxPages });
+      const rest = result.skipped.length + result.failed.length + result.blocked.length;
+      await changed();
+      notify(`${result.saved.length} ${result.saved.length === 1 ? 'Seite geladen' : 'Seiten geladen'}${rest ? ` · ${result.blocked.length} durch robots.txt blockiert, ${result.failed.length} nicht lesbar, ${result.skipped.length} schon vorhanden` : ''}.`);
+      close();
+    } catch (failure) { setError(failure.message); } finally { setBusy(false); }
+  }
+  if (data.demo) return <Modal title="Web-Quelle laden" onClose={close}>
+    <div className="modal-body"><div className="inline-info"><Info size={16} /> Öffentliche Seiten lassen sich nur in der installierten Desktop-App laden. Die Web-Demo hat keinen Zugang zum Netz.</div></div>
+    <div className="modal-actions"><Button autoFocus onClick={close}>Schließen</Button></div>
+  </Modal>;
+  return <Modal title="Web-Quelle laden" description={`Öffentliche Seiten einer Website als Markdown in „${project?.name || 'das Projekt'}“ übernehmen.`} onClose={() => { if (!busy) close(); }}>
+    <form onSubmit={run}><div className="modal-body">
+      <label className="field"><span>Startadresse</span><input autoFocus required type="url" maxLength={2048} placeholder="https://example.org/docs/" value={startUrl} onChange={(event) => setStartUrl(event.target.value)} disabled={busy} /></label>
+      <div className="field-pair">
+        <label className="field"><span>Zielordner <small>optional</small></span><input maxLength={320} placeholder="doku/" value={prefix} onChange={(event) => setPrefix(event.target.value)} disabled={busy} /></label>
+        <label className="field"><span>Maximal Seiten</span><input type="number" min="1" max="60" value={maxPages} onChange={(event) => setMaxPages(event.target.value)} disabled={busy} /></label>
+      </div>
+      <div className="inline-info"><ShieldCheck size={15} /> Kontext bleibt auf dieser einen HTTPS-Domain, beachtet <code>robots.txt</code>, lädt höchstens {Math.min(Math.max(Number(maxPages) || 1, 1), 60)} Seiten und speichert den extrahierten Text als Markdown – kein JavaScript, keine Zugangsdaten, keine fremden Domains.</div>
+      <ErrorLine>{error}</ErrorLine>
+    </div><div className="modal-actions"><Button onClick={close} disabled={busy}>Abbrechen</Button><Button type="submit" icon={Download} variant="primary" busy={busy}>Seiten laden</Button></div></form>
+  </Modal>;
+}
+
 function FileDialog({ config, close, navigate, notify }) {
   const { file } = config;
   return <Modal title={file.name} description={`${file.path} · ${formatSize(file.size)}`} className="file-modal" onClose={close}>
@@ -321,6 +356,8 @@ export default function Dialogs({ config, data, close, changed, notify, navigate
   if (config.kind === 'delete') return <DeleteDialog {...props} />;
   if (config.kind === 'import') return <ImportDialog {...props} />;
   if (config.kind === 'task') return <TaskDialog {...props} />;
+  if (config.kind === 'cleanup') return <CleanupDialog {...props} />;
+  if (config.kind === 'crawl') return <CrawlDialog {...props} />;
   if (config.kind === 'file') return <FileDialog {...props} />;
   if (config.kind === 'settings') return <SettingsDialog {...props} />;
   if (config.kind === 'search') return <SearchDialog {...props} />;
