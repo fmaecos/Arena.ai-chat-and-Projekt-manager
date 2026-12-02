@@ -8,22 +8,27 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
+  build:
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
             target: linux
+            artifact: Kontext-Linux
+            files: |
+              release/*.AppImage
+              release/kontext-chrome.zip
           - os: windows-latest
             target: windows
+            artifact: Kontext-Windows
+            files: release/*.exe
     runs-on: ${{ matrix.os }}
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -35,19 +40,64 @@ jobs:
       - run: npm run package:${{ matrix.target }} -- --publish never
       - if: matrix.target == 'linux'
         run: npm run extension:zip
+      # Artifacts survive a failed attach step, so a release can be completed by hand.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+
+  # Attaching happens once, after both builders finished: two jobs uploading into the
+  # same release raced and the Windows upload lost. Failures are reported as annotations
+  # because the runner logs are not always reachable from the API.
+  attach:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
       - name: Anhängen an die Veröffentlichung
         shell: bash
         run: |
-          set -euo pipefail
+          set -uo pipefail
           tag="${GITHUB_REF_NAME}"
-          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then echo "Nur Tags werden veröffentlicht."; exit 0; fi
+          # Every entry must be a pattern: nullglob drops patterns without matches, but a literal
+          # path such as release/kontext-chrome.zip survives even when the file is missing, and the
+          # upload then fails on the platform that never built it.
           shopt -s nullglob
-          files=(release/*.AppImage release/*.exe release/kontext-chrome.zip)
-          if [ "${#files[@]}" -eq 0 ]; then echo "Keine Artefakte gefunden."; exit 1; fi
-          # The two matrix jobs race; whichever arrives second uploads into the existing release.
-          if gh release view "${tag}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
-            gh release upload "${tag}" "${files[@]}" --clobber --repo "${GITHUB_REPOSITORY}"
-          else
-            gh release create "${tag}" "${files[@]}" --generate-notes --title "Kontext ${tag}" --repo "${GITHUB_REPOSITORY}" \
-              || gh release upload "${tag}" "${files[@]}" --clobber --repo "${GITHUB_REPOSITORY}"
+          candidates=(release/*.AppImage release/*.exe release/*.zip)
+          shopt -u nullglob
+          files=()
+          for candidate in "${candidates[@]}"; do
+            [ -f "${candidate}" ] && files+=("${candidate}")
+          done
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "::error::Keine Artefakte in release/ gefunden."
+            ls -laR release || true
+            exit 1
           fi
+          gh release view "${tag}" >/dev/null 2>&1 \
+            || gh release create "${tag}" --generate-notes --title "Kontext ${tag}"
+          for file in "${files[@]}"; do
+            for try in 1 2 3; do
+              if out=$(gh release upload "${tag}" "${file}" --clobber 2>&1); then
+                echo "Angehängt: ${file}"
+                break
+              fi
+              printf '%s\n' "${out}"
+              if [ "${try}" -eq 3 ]; then
+                printf '::error::Upload von %s fehlgeschlagen: %s\n' "${file}" "$(printf '%s' "${out}" | tr '\n' ' ')"
+                exit 1
+              fi
+              sleep 10
+            done
+          done
+          # Listing is informational only; it must not fail an otherwise successful attach.
+          gh release view "${tag}" --json assets --jq '.assets[].name' || true
