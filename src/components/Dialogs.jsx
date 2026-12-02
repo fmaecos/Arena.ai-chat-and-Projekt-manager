@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, AudioLines, Check, Chrome, Copy, Database, Download, FilePlus2, Folder, FolderOpen, HardDrive, Info, ListTodo, LockKeyhole, Plus, RefreshCw, Search, ShieldCheck, Sparkles, Trash2, Upload } from 'lucide-react';
-import { api, asBase64, copyText } from '../api.js';
+import { ArrowUpRight, AudioLines, Check, Chrome, Copy, Database, Download, ExternalLink, FilePlus2, Folder, FolderOpen, HardDrive, Info, ListTodo, LockKeyhole, Plus, RefreshCw, Search, ShieldCheck, Sparkles, Trash2, Upload } from 'lucide-react';
+import { api, asBase64, copyText, openExternal } from '../api.js';
 import { Button, ErrorLine, FileIcon, formatSize, modeNames, Modal, PlatformIcon, ProjectSymbol, projectsColors, StatusDot } from './ui.jsx';
 import { downloadFile, FilePreview, isText } from '../views/Files.jsx';
 import { Loading } from '../views/Workspace.jsx';
@@ -178,6 +178,35 @@ function FileDialog({ config, close, navigate, notify }) {
   </Modal>;
 }
 
+function UpdateSection({ data }) {
+  const [status, setStatus] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function check() {
+    setBusy(true); setError(''); setStatus(null);
+    try { setStatus(await api('/update')); }
+    catch (failure) { setError(failure.message); }
+    finally { setBusy(false); }
+  }
+  if (data.demo) return <div className="inline-info"><Info size={16} /> Die Update-Prüfung gibt es nur in der installierten Desktop-App.</div>;
+  return <div className="settings-section"><h3><RefreshCw size={16} /> Updates</h3>
+    <p className="settings-hint">Installierte Version <strong>{data.version || 'unbekannt'}</strong>. Kontext vergleicht mit den GitHub-Releases dieses Projekts und lädt nichts ohne dein Zutun.</p>
+    <Button icon={RefreshCw} busy={busy} onClick={check}>Nach Updates suchen</Button>
+    {status?.state === 'update' && <div className="inline-info update-found"><Sparkles size={15} /><div>
+      <strong>Version {status.latest} ist verfügbar.</strong>
+      {status.notes && <p>{status.notes.slice(0, 300)}{status.notes.length > 300 ? '…' : ''}</p>}
+      <span className="update-actions">
+        {status.download && <Button icon={Download} variant="primary" onClick={() => openExternal(status.download)}>{status.asset?.name || 'Installer laden'}</Button>}
+        {status.url && <Button icon={ExternalLink} onClick={() => openExternal(status.url)}>Release-Seite öffnen</Button>}
+      </span>
+    </div></div>}
+    {status?.state === 'current' && <p className="settings-hint">Version {status.latest} ist die neueste.</p>}
+    {status?.state === 'none' && <p className="settings-hint">Für dieses Projekt ist noch keine Version veröffentlicht.</p>}
+    {status?.state === 'unknown' && <p className="settings-hint">Die Prüfung ist fehlgeschlagen. Prüfe deine Internetverbindung.</p>}
+    <ErrorLine>{error}</ErrorLine>
+  </div>;
+}
+
 function SettingsDialog({ config, data, close, onSettingsChange, notify }) {
   const [tab, setTab] = useState(config.tab || 'chrome');
   const [form, setForm] = useState(data.settings);
@@ -242,6 +271,7 @@ function SettingsDialog({ config, data, close, onSettingsChange, notify }) {
           <div className="setting-stats"><span><strong>{data.chats.length}</strong> Chats</span><span><strong>{data.projects.length}</strong> Projekte</span><span><strong>{data.files.length}</strong> Dateien</span></div>
           <p className="settings-hint">Kontext speichert archivierte Chats, Projekte und importierte Dateien in <code>workspace.sqlite</code>. Für ein Backup kannst du die Datei nach dem Beenden der App kopieren.</p>
           {!data.demo && <Button icon={FolderOpen} onClick={() => resource('data')}>Datenordner anzeigen</Button>}
+          <UpdateSection data={data} />
         </>}
         <ErrorLine>{error}</ErrorLine>
       </div>

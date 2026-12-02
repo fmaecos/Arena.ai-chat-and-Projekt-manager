@@ -1,0 +1,53 @@
+name: Release Kontext
+
+# A tag like v0.3.0 builds both installers and attaches them to a GitHub release.
+# The desktop checks api.github.com/repos/.../releases/latest, so the tag drives the update notice.
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux
+          - os: windows-latest
+            target: windows
+    runs-on: ${{ matrix.os }}
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run package:${{ matrix.target }} -- --publish never
+      - if: matrix.target == 'linux'
+        run: npm run extension:zip
+      - name: Anhängen an die Veröffentlichung
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then echo "Nur Tags werden veröffentlicht."; exit 0; fi
+          shopt -s nullglob
+          files=(release/*.AppImage release/*.exe release/kontext-chrome.zip)
+          if [ "${#files[@]}" -eq 0 ]; then echo "Keine Artefakte gefunden."; exit 1; fi
+          # The two matrix jobs race; whichever arrives second uploads into the existing release.
+          if gh release view "${tag}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "${tag}" "${files[@]}" --clobber --repo "${GITHUB_REPOSITORY}"
+          else
+            gh release create "${tag}" "${files[@]}" --generate-notes --title "Kontext ${tag}" --repo "${GITHUB_REPOSITORY}" \
+              || gh release upload "${tag}" "${files[@]}" --clobber --repo "${GITHUB_REPOSITORY}"
+          fi

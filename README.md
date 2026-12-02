@@ -77,6 +77,12 @@ Passe den Skriptpfad an, wenn du den Helfer aus dem Desktop-Installer verwendest
 
 Baue die Desktop-Pakete auf dem jeweiligen Zielsystem mit Zugriff auf die Electron- und Packaging-Downloads. Der Workflow **Build Kontext** baut beide Pakete auf GitHub Actions und stellt sie nach einem erfolgreichen Lauf als Artefakte bereit. Die Standard-Builds sind nicht signiert. Unter Linux kann AppImage je nach Distribution FUSE 2 benötigen. Die Desktop-Pakete enthalten die entpackte Chrome-Erweiterung und das optionale Whisper-Skript, aber weder ein Ollama- noch ein Whisper-Modell.
 
+### Versionen und Updates
+
+Die Versionsnummer steht einmal in `package.json` und erscheint in der Statusleiste. Ein Tag wie `v0.3.0` startet den Workflow **Release Kontext**: Er testet, baut AppImage und NSIS-Installer und hängt beide zusammen mit `kontext-chrome.zip` an eine GitHub-Veröffentlichung.
+
+Im Desktop findest du unter **Einstellungen → Speicher** den Bereich **Updates** mit der installierten Version und dem Button **Nach Updates suchen**. Kontext fragt dafür `https://api.github.com/repos/fmaecos/Arena.ai-chat-and-Projekt-manager/releases/latest` ab und vergleicht die Version. Gibt es eine neuere, zeigt es die Release-Notes und einen Link auf den passenden Installer — **heruntergeladen oder installiert wird nichts von selbst**. Installer-Links übernimmt Kontext nur von `github.com` beziehungsweise `githubusercontent.com`. Zusätzlich erscheint beim Start ein Hinweis, wenn eine neuere Version existiert. Ohne Netz, ohne Veröffentlichung oder bei einer Störung meldet die Prüfung den jeweiligen Zustand und blockiert nichts. In der Web-Demo ist die Prüfung abgeschaltet.
+
 ## Entwicklung und Tests
 
 - `extension/`: MV3-Seitenbereich, Audioaufnahme, generische DOM-Werkzeuge und Browser-Relay. `adapters.js` dient nur der optionalen Live-Spiegelung.

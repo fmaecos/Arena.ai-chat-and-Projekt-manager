@@ -265,3 +265,25 @@ test('project import restores chats, files and tasks with new ids and matches th
     assert.equal(target.chats()[0].archive.versionCount, 1);
   } finally { target.close(); }
 });
+
+test('the desktop reports its version and finds newer releases without downloading anything', async () => {
+  const version = (await call('/bootstrap')).data.version;
+  assert.match(version, /^\d+\.\d+\.\d+$/);
+  let requested;
+  mockFetch = async (url, options) => {
+    requested = { url, options };
+    return Response.json({ tag_name: 'v99.0.0', html_url: 'https://github.com/fmaecos/Arena.ai-chat-and-Projekt-manager/releases/tag/v99.0.0',
+      published_at: '2026-12-01T10:00:00Z', body: 'Neu: Aufgaben.',
+      assets: [{ name: 'Kontext-99.0.0.AppImage', size: 1234, browser_download_url: 'https://github.com/fmaecos/Arena.ai-chat-and-Projekt-manager/releases/download/v99.0.0/Kontext-99.0.0.AppImage' }] });
+  };
+  const status = (await call('/update')).data;
+  assert.equal(status.state, 'update');
+  assert.deepEqual([status.current, status.latest, status.asset.size], [version, '99.0.0', 1234]);
+  assert.match(status.download, /Kontext-99\.0\.0\.AppImage$/);
+  assert.match(requested.url, /^https:\/\/api\.github\.com\/repos\/.+\/releases\/latest$/);
+  assert.equal(requested.options.redirect, 'error');
+  mockFetch = async () => new Response('', { status: 404 });
+  assert.equal((await call('/update')).data.state, 'none');
+  mockFetch = async () => { throw Error('offline'); };
+  assert.equal((await call('/update')).data.state, 'unknown');
+});

@@ -82,6 +82,13 @@ export default function App() {
   }, []);
   useEffect(() => { reload().catch(() => {}); }, [reload]);
   useEffect(() => {
+    let mounted = true;
+    api('/update').then((status) => {
+      if (mounted && status?.state === 'update') notify(`Version ${status.latest} ist verfügbar – siehe Einstellungen → Speicher.`);
+    }).catch(() => {});
+    return () => { mounted = false; };
+  }, [notify]);
+  useEffect(() => {
     if (!ready) return undefined;
     let disposed = false, pending = false;
     const lookup = async () => {
@@ -169,7 +176,7 @@ export default function App() {
     </div>
     <footer className="statusbar">
       <div><span><StatusDot /> Lokaler Workspace</span><i /><span className="status-private"><ShieldCheck size={13} /> {data?.demo ? 'Demo-Modus' : 'Privat auf diesem Gerät'}</span></div>
-      <div><button type="button" className="status-extension" onClick={() => openSettings('chrome')} disabled={!ready}><Chrome size={13} /> Chrome-Erweiterung</button><i /><span className="version">v0.2.0</span></div>
+      <div><button type="button" className="status-extension" onClick={() => openSettings('chrome')} disabled={!ready}><Chrome size={13} /> Chrome-Erweiterung</button><i /><span className="version">{data?.version ? `v${data.version}` : ''}</span></div>
     </footer>
     <Dialogs key={dialog ? `${dialog.kind}-${dialog.tab || dialog.chat?.id || dialog.project?.id || dialog.task?.id || dialog.file?.id || ''}` : 'closed'} config={dialog} data={data} close={() => setDialog(null)} changed={reload} notify={notify}
       navigate={navigate} openDialog={setDialog} onSettingsChange={updateSettings} />

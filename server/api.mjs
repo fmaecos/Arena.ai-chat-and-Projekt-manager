@@ -7,6 +7,7 @@ import { seedDemo } from './demo.mjs';
 import { answerAssistant, transcribe } from './assistant.mjs';
 import { ArchiveAgent } from './archive-agent.mjs';
 import { demoAgentServices, demoScope } from './demo-agent.mjs';
+import { appVersion, updateStatus } from './update.mjs';
 
 const isToken = (a, b) => {
   if (typeof a !== 'string' || typeof b !== 'string' || !b) return false;
@@ -125,7 +126,7 @@ export function createApi({ filename = ':memory:', demo = false, desktopToken = 
       const reply = (value, status = 200) => send(res, status, value);
       const body = (limit) => json(req, limit);
       if (method === 'GET' && pathname === '/api/bootstrap') {
-        return reply({ demo, chats: store.chats(), projects: store.projects(), tasks: store.tasks(), files: store.files(), settings: store.settings(), browser: channel.state(paired()) });
+        return reply({ demo, version: appVersion, chats: store.chats(), projects: store.projects(), tasks: store.tasks(), files: store.files(), settings: store.settings(), browser: channel.state(paired()) });
       }
       if (method === 'GET' && /^\/api\/live(?:\/[a-f0-9-]{36})?$/.test(pathname)) {
         const state = channel.state(paired());
@@ -133,6 +134,9 @@ export function createApi({ filename = ':memory:', demo = false, desktopToken = 
         return reply(state);
       }
       if (method === 'GET' && pathname === '/api/settings') return reply(store.settings(true));
+      if (method === 'GET' && pathname === '/api/update') {
+        return reply(demo ? { state: 'disabled', current: appVersion } : await updateStatus(fetcher));
+      }
       if (method === 'PATCH' && pathname === '/api/settings') {
         const input = await body();
         const changes = {};
