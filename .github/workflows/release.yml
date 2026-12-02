@@ -83,11 +83,12 @@ jobs:
             ls -laR release || true
             exit 1
           fi
-          gh release view "${tag}" >/dev/null 2>&1 \
-            || gh release create "${tag}" --generate-notes --title "Kontext ${tag}"
+          # This job has no checkout, so gh cannot detect the repository on its own.
+          gh release view "${tag}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1 \
+            || gh release create "${tag}" --generate-notes --title "Kontext ${tag}" --repo "${GITHUB_REPOSITORY}"
           for file in "${files[@]}"; do
             for try in 1 2 3; do
-              if out=$(gh release upload "${tag}" "${file}" --clobber 2>&1); then
+              if out=$(gh release upload "${tag}" "${file}" --clobber --repo "${GITHUB_REPOSITORY}" 2>&1); then
                 echo "Angehängt: ${file}"
                 break
               fi
@@ -100,4 +101,4 @@ jobs:
             done
           done
           # Listing is informational only; it must not fail an otherwise successful attach.
-          gh release view "${tag}" --json assets --jq '.assets[].name' || true
+          gh release view "${tag}" --json assets --jq '.assets[].name' --repo "${GITHUB_REPOSITORY}" || true
