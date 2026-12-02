@@ -201,6 +201,8 @@ export function createApi({ filename = ':memory:', demo = false, desktopToken = 
         if (demo && store.projects().length >= 60) throw new AppError(413, 'Das Projektlimit der Demo ist erreicht.');
         return reply(store.saveProject(await body()), 201);
       }
+      // An export holds up to 48 MB of file bytes; base64 plus JSON overhead needs a wider body limit.
+      if (method === 'POST' && pathname === '/api/projects/import') return reply(store.importProject(await body(72 * 1024 * 1024)), 201);
       const project = pathname.match(/^\/api\/projects\/([\w-]+)(\/export)?$/);
       if (project) {
         const [, id, exportSuffix] = project;
@@ -212,6 +214,7 @@ export function createApi({ filename = ':memory:', demo = false, desktopToken = 
         if (demo && store.tasks().length >= 200) throw new AppError(413, 'Das Aufgabenlimit der Demo ist erreicht.');
         return reply(store.saveTask(await body()), 201);
       }
+      if (method === 'POST' && pathname === '/api/tasks/cleanup') return reply(store.deleteCompletedTasks((await body()).projectId));
       const taskId = pathname.match(/^\/api\/tasks\/([\w-]+)$/)?.[1];
       if (taskId) {
         if (method === 'GET') return reply(store.task(taskId));

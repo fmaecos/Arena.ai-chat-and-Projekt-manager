@@ -200,3 +200,68 @@ test('tasks are workspace records with project link, status, search and export',
   assert.equal((await call(`/tasks/${created.data.id}`)).status, 404);
   assert.equal((await call(`/tasks/${created.data.id}`, 'DELETE')).status, 404);
 });
+
+test('tasks link to a chat, projects count open tasks and cleanup removes only completed ones', async () => {
+  const project = (await call('/projects', 'POST', { name: 'Review' })).data;
+  const headers = await pair();
+  await call('/extension/snapshot', 'POST', sample, headers);
+  const chat = (await call('/chats', 'POST', { projectId: project.id, revision: (await call('/live')).data.live.revision })).data;
+  assert.equal((await call('/tasks', 'POST', { title: 'Mit Chat', chatId: chat.id, projectId: project.id })).status, 201);
+  assert.equal((await call('/tasks', 'POST', { title: 'Falscher Chat', chatId: 'unbekannt' })).status, 400);
+  const linked = (await call('/bootstrap')).data;
+  assert.equal(linked.projects[0].openTaskCount, 1);
+  assert.equal(linked.tasks.find((task) => task.title === 'Mit Chat').chatId, chat.id);
+  const second = (await call('/tasks', 'POST', { title: 'Ohne Bezug', projectId: project.id })).data;
+  await call(`/tasks/${second.id}`, 'PATCH', { status: 'done' });
+  assert.equal((await call('/bootstrap')).data.projects[0].openTaskCount, 1);
+  assert.equal((await call('/tasks/cleanup', 'POST', { projectId: project.id })).data.deleted, 1);
+  const third = (await call('/tasks', 'POST', { title: 'Auch erledigt' })).data;
+  await call(`/tasks/${third.id}`, 'PATCH', { status: 'done' });
+  assert.equal((await call('/tasks/cleanup', 'POST', {})).data.deleted, 1);
+  assert.equal((await call('/tasks/cleanup', 'POST', {})).data.deleted, 0);
+  await call(`/chats/${chat.id}`, 'DELETE');
+  const after = (await call('/bootstrap')).data;
+  assert.equal(after.tasks.find((task) => task.title === 'Mit Chat').chatId, null);
+});
+
+test('project import restores chats, files and tasks with new ids and matches the project by name', async () => {
+  const project = (await call('/projects', 'POST', { name: 'Umzug', color: 'mint', description: 'Backup' })).data;
+  const headers = await pair();
+  await call('/extension/snapshot', 'POST', sample, headers);
+  const chat = (await call('/chats', 'POST', { title: 'Archivchat', projectId: project.id, revision: (await call('/live')).data.live.revision })).data;
+  const data = Buffer.from('# Plan\n').toString('base64');
+  const file = (await call('/files', 'POST', { path: 'docs/plan.md', mime: 'text/markdown', projectId: project.id, data })).data;
+  const task = (await call('/tasks', 'POST', { title: 'Plan prüfen', projectId: project.id, chatId: chat.id })).data;
+  const backup = (await call(`/projects/${project.id}/export`)).data;
+  assert.equal(backup.tasks[0].chatId, chat.id);
+
+  assert.equal((await call('/projects/import', 'POST', { format: 'kontext-project-v2' })).status, 400);
+  assert.equal((await call('/projects/import', 'POST', {})).status, 400);
+
+  const target = new Store();
+  try {
+    assert.throws(() => target.importProject({ format: 'kontext-project-v1' }), /Projektnamen/);
+    const result = target.importProject(backup);
+    assert.deepEqual(result.created, { chats: 1, files: 1, tasks: 1 });
+    assert.deepEqual(result.skipped, { chats: 0, files: 0, tasks: 0 });
+    const imported = target.project(result.project.id);
+    assert.notEqual(imported.id, project.id);
+    assert.deepEqual([imported.name, imported.color, imported.openTaskCount], ['Umzug', 'mint', 1]);
+    const chats = target.chats();
+    assert.notEqual(chats[0].id, chat.id);
+    assert.deepEqual([chats[0].title, chats[0].projectId, chats[0].count], ['Archivchat', imported.id, 2]);
+    const tasks = target.tasks();
+    assert.notEqual(tasks[0].id, task.id);
+    assert.deepEqual([tasks[0].chatId, tasks[0].projectId], [chats[0].id, imported.id]);
+    const files = target.files();
+    assert.notEqual(files[0].id, file.id);
+    assert.equal(Buffer.from(target.file(files[0].id).data, 'base64').toString(), '# Plan\n');
+    assert.equal((await call('/projects/import', 'POST', backup)).status, 201);
+    const again = target.importProject(backup);
+    assert.deepEqual(again.created, { chats: 1, files: 0, tasks: 0 });
+    assert.deepEqual(again.skipped, { chats: 0, files: 1, tasks: 1 });
+    assert.equal(again.project.id, imported.id);
+    assert.deepEqual([target.projects().length, target.chats().length, target.tasks().length, target.files().length], [1, 1, 1, 1]);
+    assert.equal(target.chats()[0].archive.versionCount, 1);
+  } finally { target.close(); }
+});

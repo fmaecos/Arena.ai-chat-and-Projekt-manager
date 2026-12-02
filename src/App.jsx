@@ -17,6 +17,7 @@ const statusName = { demo: 'Chrome-Demo', connected: 'Chrome verbunden', offline
 
 function Sidebar({ data, view, navigate, openSettings, openDialog }) {
   const projects = data?.projects.slice().sort((a, b) => a.createdAt.localeCompare(b.createdAt)) || [];
+  const openTasks = data?.tasks.reduce((count, task) => count + (task.status === 'open' ? 1 : 0), 0) || 0;
   return <nav className="sidebar" aria-label="Arbeitsbereich">
     <button className="workspace-switch" type="button" title="Workspace-Speicher anzeigen" onClick={() => openSettings('storage')}>
       <span className="workspace-icon"><Layers3 size={18} /></span><span className="workspace-id"><strong>Mein Workspace</strong><small>Persönlicher Bereich</small></span><ChevronDown size={14} />
@@ -26,6 +27,7 @@ function Sidebar({ data, view, navigate, openSettings, openDialog }) {
         onClick={() => navigate({ page })}><Icon size={17} /><span>{label}</span>
         {page === 'live' && ['demo', 'connected'].includes(data?.browser?.connection) && <StatusDot />}
         {page === 'archive' && data?.chats?.length > 0 && <small className="nav-count">{data.chats.length}</small>}
+        {page === 'tasks' && openTasks > 0 && <small className="nav-count" title={`${openTasks} offene Aufgaben`}>{openTasks}</small>}
       </button>)}
     </div>
     <div className="sidebar-section project-nav"><div className="sidebar-label-row"><span className="sidebar-label">Projekte</span><IconButton icon={Plus} label="Neues Projekt" size={16} onClick={() => openDialog({ kind: 'project' })} disabled={!data} /></div>

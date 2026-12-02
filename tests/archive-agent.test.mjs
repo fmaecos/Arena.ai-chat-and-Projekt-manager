@@ -173,6 +173,7 @@ test('a finished run only proposes follow-up tasks; writing them needs explicit 
     assert.deepEqual(done.taskProposals.map((proposal) => proposal.key), ['review::Atlas']);
     assert.equal(done.taskProposals[0].title, '1 gesicherter Chat braucht Review');
     assert.match(done.taskProposals[0].notes, /Teil 2 · Umsetzung/);
+    assert.equal(done.taskProposals[0].chatId, done.items.find((item) => item.label === 'Teil 2').chatId);
     assert.throws(() => agent.acceptTasks({ id, keys: [] }), /mindestens eine/i);
     assert.throws(() => agent.acceptTasks({ id, keys: ['review::Unbekannt'] }), /gehört nicht/i);
     assert.equal(store.tasks().length, 0);
@@ -181,6 +182,7 @@ test('a finished run only proposes follow-up tasks; writing them needs explicit 
     assert.equal(tasks.length, 1);
     assert.deepEqual([tasks[0].status, tasks[0].source, tasks[0].sourceRun], ['open', 'agent', id]);
     assert.equal(tasks[0].projectId, store.projectIdByName('Atlas'));
+    assert.equal(tasks[0].chatId, done.taskProposals[0].chatId);
     assert.throws(() => agent.acceptTasks({ id, keys: ['review::Atlas'] }), /gehört nicht/i);
     assert.equal(store.tasks().length, 1);
   } finally { agent.disconnect('Test beendet'); store.close(); }

@@ -72,27 +72,53 @@ function TaskDialog({ config, data, close, changed, notify }) {
   const existing = config.task;
   const [title, setTitle] = useState(existing?.title || '');
   const [notes, setNotes] = useState(existing?.notes || '');
-  const [projectId, setProjectId] = useState(existing?.projectId ?? '');
+  const [projectId, setProjectId] = useState(existing?.projectId ?? config.projectId ?? '');
+  const [chatId, setChatId] = useState(existing?.chatId ?? '');
   const [status, setStatus] = useState(existing?.status || 'open');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const chats = data.chats.filter((chat) => chat.id === chatId || !projectId || chat.projectId === projectId);
   async function save(event) {
     event.preventDefault(); if (busy) return;
     setBusy(true); setError('');
     try {
-      await api(existing ? `/tasks/${existing.id}` : '/tasks', existing ? 'PATCH' : 'POST', { title, notes, projectId: projectId || null, status });
+      await api(existing ? `/tasks/${existing.id}` : '/tasks', existing ? 'PATCH' : 'POST',
+        { title, notes, projectId: projectId || null, chatId: chatId || null, status });
       await changed(); notify(existing ? 'Aufgabe aktualisiert.' : 'Aufgabe angelegt.'); close();
     } catch (failure) { setError(failure.message); } finally { setBusy(false); }
   }
-  return <Modal title={existing ? 'Aufgabe bearbeiten' : 'Neue Aufgabe'} description={existing ? 'Titel, Notizen, Projekt und Status dieser Aufgabe.' : 'Notiere, was am Archiv noch zu tun ist.'} onClose={close}>
+  return <Modal title={existing ? 'Aufgabe bearbeiten' : 'Neue Aufgabe'} description={existing ? 'Titel, Notizen, Projekt, Chat und Status dieser Aufgabe.' : 'Notiere, was am Archiv noch zu tun ist.'} onClose={close}>
     <form onSubmit={save}><div className="modal-body">
       <label className="field"><span>Titel</span><input autoFocus required maxLength={160} placeholder="z. B. Zuordnung von 3 Chats prüfen" value={title} onChange={(event) => setTitle(event.target.value)} /></label>
       <label className="field"><span>Notizen <small>optional</small></span><textarea rows="4" maxLength={4000} placeholder="Was ist zu tun?" value={notes} onChange={(event) => setNotes(event.target.value)} /></label>
       <div className="field-pair"><ProjectSelect projects={data.projects} value={projectId} onChange={setProjectId} />
         <label className="field"><span>Status</span><select aria-label="Status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="open">Offen</option><option value="done">Erledigt</option></select></label></div>
+      <label className="field"><span>Verknüpfter Chat <small>optional</small></span>
+        <select aria-label="Verknüpfter Chat" value={chatId} onChange={(event) => setChatId(event.target.value)}>
+          <option value="">Ohne Chat-Bezug</option>
+          {chats.map((chat) => <option key={chat.id} value={chat.id}>{chat.title}</option>)}
+        </select></label>
       {existing?.source === 'agent' && <div className="inline-info"><Info size={15} /> Diese Aufgabe wurde aus einem Archivlauf vorgeschlagen und von dir freigegeben.</div>}
       <ErrorLine>{error}</ErrorLine>
     </div><div className="modal-actions"><Button onClick={close}>Abbrechen</Button><Button type="submit" variant="primary" icon={existing ? Check : Plus} busy={busy}>{existing ? 'Speichern' : 'Aufgabe anlegen'}</Button></div></form>
+  </Modal>;
+}
+
+function CleanupDialog({ config, data, close, changed, notify }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const scope = data.projects.find((project) => project.id === config.projectId);
+  const done = data.tasks.filter((task) => task.status === 'done' && (!scope || task.projectId === scope.id)).length;
+  async function remove() {
+    setBusy(true); setError('');
+    try {
+      const result = await api('/tasks/cleanup', 'POST', { projectId: config.projectId || null });
+      await changed(); close(); notify(`${result.deleted} erledigte ${result.deleted === 1 ? 'Aufgabe gelöscht.' : 'Aufgaben gelöscht.'}`);
+    } catch (failure) { setError(failure.message); } finally { setBusy(false); }
+  }
+  return <Modal title="Erledigte Aufgaben löschen?" onClose={close}>
+    <div className="modal-body"><p>{done} erledigte {done === 1 ? 'Aufgabe' : 'Aufgaben'} {scope ? `in „${scope.name}“` : 'im Workspace'} werden gelöscht. Offene Aufgaben bleiben erhalten. Diese Aktion lässt sich nicht rückgängig machen.</p><ErrorLine>{error}</ErrorLine></div>
+    <div className="modal-actions"><Button autoFocus onClick={close}>Abbrechen</Button><Button variant="danger" icon={Trash2} busy={busy} onClick={remove}>Endgültig löschen</Button></div>
   </Modal>;
 }
 
@@ -241,7 +267,8 @@ function SearchDialog({ data, close, navigate, openDialog }) {
   const rows = [
     ...(result?.chats || []).map((chat) => ({ key: chat.id, label: chat.title, badge: 'Chat', symbol: <PlatformIcon small platform={chat.platform} />, open: () => navigate({ page: 'archive', id: chat.id }) })),
     ...(result?.projects || []).map((project) => ({ key: project.id, label: project.name, badge: 'Projekt', symbol: <ProjectSymbol color={project.color} />, open: () => navigate({ page: 'projects', id: project.id }) })),
-    ...(result?.tasks || []).map((task) => ({ key: task.id, label: task.title, badge: task.status === 'done' ? 'Aufgabe · erledigt' : 'Aufgabe', symbol: <ListTodo size={17} />, open: () => navigate({ page: 'tasks' }) })),
+    ...(result?.tasks || []).map((task) => ({ key: task.id, label: task.title, badge: task.status === 'done' ? 'Aufgabe · erledigt' : 'Aufgabe', symbol: <ListTodo size={17} />,
+      open: () => navigate({ page: 'tasks', q: trimmed, status: task.status === 'done' ? 'done' : 'open', projectId: task.projectId || undefined }) })),
     ...(result?.files || []).map((file) => ({ key: file.id, label: file.path, badge: 'Datei', symbol: <FileIcon file={file} />, open: () => openDialog({ kind: 'file', file }) })),
   ];
   const activate = (row) => { close(); row.open(); };

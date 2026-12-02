@@ -65,10 +65,11 @@ export class ArchiveAgent {
       review.set(item.project || '', [...(review.get(item.project || '') || []), item]);
     }
     const proposals = [...review].map(([project, items]) => ({ key: `review::${project}`, project,
+      chatId: items.length === 1 ? items[0].chatId ?? null : null,
       title: `${items.length} ${items.length === 1 ? 'gesicherter Chat braucht' : 'gesicherte Chats brauchen'} Review`,
       notes: items.map((item) => `- ${item.label}${item.stage ? ` · ${item.stage}` : ''}`).join('\n') }));
     const skipped = run.items.filter((item) => item.status === 'skipped');
-    if (skipped.length) proposals.push({ key: 'skipped', project: '',
+    if (skipped.length) proposals.push({ key: 'skipped', project: '', chatId: null,
       title: `${skipped.length} Chat-${skipped.length === 1 ? 'Ziel wurde' : 'Ziele wurden'} beim Archivieren übersprungen`,
       notes: skipped.map((item) => `- ${item.label}: ${item.note}`).join('\n') });
     return proposals;
@@ -85,8 +86,11 @@ export class ArchiveAgent {
     const chosen = this.openTaskProposals(run).filter((proposal) => keys.has(proposal.key));
     if (chosen.length !== keys.size) throw new AppError(400, 'Mindestens ein Vorschlag gehört nicht zum aktuellen Archivlauf.');
     for (const proposal of chosen) {
+      // A chat deleted after the run must not block the whole approval.
+      let chatId = null;
+      try { chatId = this.store.chatId(proposal.chatId); } catch { chatId = null; }
       this.store.saveTask({ title: proposal.title, notes: proposal.notes, projectId: this.store.projectIdByName(proposal.project),
-        source: 'agent', sourceRun: run.id });
+        chatId, source: 'agent', sourceRun: run.id });
       run.acceptedTasks = [...(run.acceptedTasks || []), proposal.key];
     }
     this.event(run, `${chosen.length} ${chosen.length === 1 ? 'Aufgabe aus dem Archivlauf angelegt.' : 'Aufgaben aus dem Archivlauf angelegt.'}`);

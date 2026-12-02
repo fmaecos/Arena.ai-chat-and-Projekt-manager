@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { AppError, archivePath, now, PLATFORMS, PROJECT_COLORS, requiredText, text } from './domain.mjs';
+import { AppError, archivePath, decodeData, MAX_FILE, now, PLATFORMS, PROJECT_COLORS, requiredText, text, webUrl } from './domain.mjs';
 
 const safeMime = (mime) => /^[\w.+-]+\/[\w.+-]+$/i.test(mime || '') ? mime : 'application/octet-stream';
 export const fileInfo = (row) => row && ({ id: row.id, path: row.path, name: row.path.split('/').at(-1), projectId: row.project_id,
@@ -19,10 +19,11 @@ function sourceKey(snapshot, explicit) {
   return `${url.href}${root ? `::${snapshot.title}::${text(snapshot.messages[0]?.blocks[0]?.text, 160)}` : ''}`;
 }
 const projectInfo = (row) => row && ({ id: row.id, name: row.name, description: row.description, color: row.color, createdAt: row.created_at,
-  updatedAt: row.updated_at, chatCount: row.chat_count ?? 0, fileCount: row.file_count ?? 0, stages: row.stages ? JSON.parse(row.stages) : [] });
+  updatedAt: row.updated_at, chatCount: row.chat_count ?? 0, fileCount: row.file_count ?? 0, openTaskCount: row.open_task_count ?? 0,
+  stages: row.stages ? JSON.parse(row.stages) : [] });
 export const TASK_SOURCES = ['manual', 'agent'];
 const taskInfo = (row) => row && ({ id: row.id, title: row.title, notes: row.notes, status: row.status, projectId: row.project_id,
-  source: row.source, sourceRun: row.source_run, createdAt: row.created_at, updatedAt: row.updated_at, completedAt: row.completed_at });
+  chatId: row.chat_id, source: row.source, sourceRun: row.source_run, createdAt: row.created_at, updatedAt: row.updated_at, completedAt: row.completed_at });
 
 export class Store {
   constructor(filename = ':memory:', { demo = false } = {}) {
@@ -63,14 +64,21 @@ export class Store {
       );
       CREATE TABLE IF NOT EXISTS tasks (
         id TEXT PRIMARY KEY, title TEXT NOT NULL, notes TEXT NOT NULL, status TEXT NOT NULL,
-        project_id TEXT REFERENCES projects(id) ON DELETE SET NULL, source TEXT NOT NULL, source_run TEXT NOT NULL,
+        project_id TEXT REFERENCES projects(id) ON DELETE SET NULL, chat_id TEXT REFERENCES chats(id) ON DELETE SET NULL,
+        source TEXT NOT NULL, source_run TEXT NOT NULL,
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL, completed_at TEXT
       );
       CREATE INDEX IF NOT EXISTS chats_project ON chats(project_id);
       CREATE INDEX IF NOT EXISTS files_project ON files(project_id);
       CREATE INDEX IF NOT EXISTS tasks_project ON tasks(project_id);
+      CREATE INDEX IF NOT EXISTS tasks_chat ON tasks(chat_id);
       CREATE INDEX IF NOT EXISTS tasks_status ON tasks(status);
     `);
+    // Workspaces created before tasks could reference a chat need the column added in place.
+    if (!this.db.prepare('SELECT 1 FROM pragma_table_info(?) WHERE name=?').get('tasks', 'chat_id')) {
+      this.db.exec('ALTER TABLE tasks ADD COLUMN chat_id TEXT REFERENCES chats(id) ON DELETE SET NULL');
+      this.db.exec('CREATE INDEX IF NOT EXISTS tasks_chat ON tasks(chat_id)');
+    }
     if (!demo && !this.setting('pairingCode')) this.rotatePairing();
   }
   close() { this.db.close(); }
@@ -104,9 +112,15 @@ export class Store {
     if (!value) return null;
     return this.db.prepare('SELECT id FROM projects WHERE unicode_lower(name)=unicode_lower(?) ORDER BY created_at LIMIT 1').get(value)?.id ?? null;
   }
+  chatId(id) {
+    if (!id) return null;
+    if (typeof id !== 'string' || !this.db.prepare('SELECT 1 FROM chats WHERE id=?').get(id)) throw new AppError(400, 'Dieser Chat existiert nicht.');
+    return id;
+  }
   projects() {
     return this.db.prepare(`SELECT p.*, (SELECT count(*) FROM chats WHERE project_id=p.id) AS chat_count,
       (SELECT count(*) FROM files WHERE project_id=p.id) AS file_count,
+      (SELECT count(*) FROM tasks WHERE project_id=p.id AND status='open') AS open_task_count,
       (SELECT json_group_array(label) FROM (SELECT label FROM archive_stages WHERE project_id=p.id ORDER BY position, label)) AS stages FROM projects p ORDER BY p.updated_at DESC, p.rowid ASC`).all().map(projectInfo);
   }
   project(id) {
@@ -287,17 +301,24 @@ export class Store {
     const requested = input.status === undefined ? existing?.status ?? 'open' : input.status;
     const status = requested === 'done' ? 'done' : 'open';
     const projectId = input.projectId === undefined ? existing?.project_id ?? null : this.projectId(input.projectId);
+    const chatId = input.chatId === undefined ? existing?.chat_id ?? null : this.chatId(input.chatId);
     const source = existing?.source ?? (TASK_SOURCES.includes(input.source) ? input.source : 'manual');
     const sourceRun = existing?.source_run ?? text(input.sourceRun, 64);
     const completedAt = status === 'done' ? existing?.completed_at || now() : null;
-    this.db.prepare(`INSERT INTO tasks(id,title,notes,status,project_id,source,source_run,created_at,updated_at,completed_at) VALUES(?,?,?,?,?,?,?,?,?,?)
+    this.db.prepare(`INSERT INTO tasks(id,title,notes,status,project_id,chat_id,source,source_run,created_at,updated_at,completed_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(id) DO UPDATE SET title=excluded.title,notes=excluded.notes,status=excluded.status,project_id=excluded.project_id,
-      updated_at=excluded.updated_at,completed_at=excluded.completed_at`)
-      .run(id, title, notes, status, projectId, source, sourceRun, existing?.created_at || now(), now(), completedAt);
+      chat_id=excluded.chat_id,updated_at=excluded.updated_at,completed_at=excluded.completed_at`)
+      .run(id, title, notes, status, projectId, chatId, source, sourceRun, existing?.created_at || now(), now(), completedAt);
     return this.task(id);
   }
   deleteTask(id) {
     if (!this.db.prepare('DELETE FROM tasks WHERE id=?').run(id).changes) throw new AppError(404, 'Aufgabe nicht gefunden.');
+  }
+  deleteCompletedTasks(projectId) {
+    const scope = this.projectId(projectId);
+    const result = scope ? this.db.prepare("DELETE FROM tasks WHERE status='done' AND project_id=?").run(scope)
+      : this.db.prepare("DELETE FROM tasks WHERE status='done'").run();
+    return { deleted: result.changes };
   }
   exportProject(id) {
     const project = this.project(id);
@@ -306,5 +327,50 @@ export class Store {
     const stages = this.db.prepare('SELECT label FROM archive_stages WHERE project_id=? ORDER BY position, label').all(id).map((row) => row.label);
     return { format: 'kontext-project-v1', exportedAt: now(), project, stages, chats: this.chats(id).map((chat) => this.chat(chat.id)),
       files: files.map((file) => this.file(file.id)), tasks: this.tasks(id) };
+  }
+  importProject(payload) {
+    if (!payload || payload.format !== 'kontext-project-v1') throw new AppError(400, 'Die Datei ist kein Kontext-Projektexport (Format kontext-project-v1).');
+    const name = requiredText(payload.project?.name, 80, 'Der Export enthält keinen Projektnamen.');
+    const color = PROJECT_COLORS.includes(payload.project?.color) ? payload.project.color : undefined;
+    const project = this.saveProject({ name, description: text(payload.project?.description, 1000), color }, this.projectIdByName(name) || randomUUID());
+    (Array.isArray(payload.stages) ? payload.stages : []).forEach((stage, index) => {
+      const label = text(stage, 55);
+      if (label) this.db.prepare('INSERT OR IGNORE INTO archive_stages(project_id,label,position) VALUES(?,?,?)').run(project.id, label, index);
+    });
+    const created = { chats: 0, files: 0, tasks: 0 };
+    const skipped = { chats: 0, files: 0, tasks: 0 };
+    const chatIds = new Map();
+    const proposed = { name: project.name, description: project.description, stages: [] };
+    for (const chat of Array.isArray(payload.chats) ? payload.chats : []) {
+      const messages = Array.isArray(chat.messages) ? chat.messages : [];
+      const meta = { ...(chat.archive || {}) };
+      delete meta.versionCount;
+      if (!webUrl(chat.url) || !messages.length) { skipped.chats++; continue; }
+      try {
+        // saveArchiveConversation deduplicates by source key and keeps the previous state as an archive version.
+        const saved = this.saveArchiveConversation({ url: chat.url, title: text(chat.title, 240) || 'Importierter Chat', messages,
+          capturedAt: chat.capturedAt, truncated: Boolean(chat.truncated), meta }, text(meta.runId, 64), proposed);
+        if (typeof chat.id === 'string') chatIds.set(chat.id, saved.id);
+        created.chats++;
+      } catch { skipped.chats++; }
+    }
+    for (const file of Array.isArray(payload.files) ? payload.files : []) {
+      if (!text(file.path, 450) || typeof file.data !== 'string') { skipped.files++; continue; }
+      try { this.addFile({ path: file.path, projectId: project.id, mime: file.mime }, decodeData(file.data, MAX_FILE)); created.files++; }
+      catch { skipped.files++; }
+    }
+    for (const task of Array.isArray(payload.tasks) ? payload.tasks : []) {
+      const title = text(task.title, 160);
+      // A repeated import must not pile up the same follow-up twice.
+      if (!title || this.db.prepare('SELECT 1 FROM tasks WHERE project_id IS ? AND unicode_lower(title)=unicode_lower(?)').get(project.id, title)) {
+        skipped.tasks++; continue;
+      }
+      try {
+        this.saveTask({ title, notes: task.notes, status: task.status, projectId: project.id,
+          chatId: chatIds.get(task.chatId) ?? null, source: task.source, sourceRun: task.sourceRun });
+        created.tasks++;
+      } catch { skipped.tasks++; }
+    }
+    return { project, created, skipped };
   }
 }
