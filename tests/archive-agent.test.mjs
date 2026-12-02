@@ -144,3 +144,46 @@ test('an unfinished persisted run must be reauthorized after a restart', () => {
     assert.equal(store.latestArchiveRun().status, 'paused');
   } finally { store.close(); }
 });
+
+test('a finished run only proposes follow-up tasks; writing them needs explicit approval', async () => {
+  const store = new Store();
+  let browserUrl = scope.url;
+  const targets = Array.from({ length: 3 }, (_, i) => ({ ref: `h${i}`, kind: 'link', href: `${scope.origin}/threads/${i + 1}`, label: `Teil ${i + 1}`, group: 'Historie' }));
+  const agent = new ArchiveAgent(store, new Channel(), fetch, {
+    browse: async (_run, operation) => {
+      if (operation.kind === 'inspect') { browserUrl = scope.url; return { ...getFixture(browserUrl, 'Historie'), targets }; }
+      if (operation.kind === 'open') { browserUrl = operation.url; return getFixture(browserUrl, 'Voransicht'); }
+      return getFixture(browserUrl, `Chat ${browserUrl.split('/').at(-1)}`, [{ id: 'b1', role: 'user', type: 'text', text: 'Frage' },
+        { id: 'b2', role: 'assistant', type: 'text', text: 'Antwort' }]);
+    },
+    // The model misjudges thread 2 as a duel although only one answer lane is visible.
+    decide: async (task, input) => task === 'plan' ? { tool: 'propose', caption: 'Historie planen', projects: [project],
+      groups: [input.catalog.find((entry) => entry[1] === 'Teil 1')[4]] }
+      : { isConversation: true, mode: browserUrl.endsWith('/2') ? 'duel' : 'chat', project: 'Atlas', stage: 'Umsetzung' },
+  });
+  try {
+    const { id } = agent.start({ id: randomUUID(), scope });
+    const review = await waitFor(() => agent.state().status === 'review' && agent.state());
+    assert.equal(review.plan.items.length, 3);
+    assert.deepEqual(review.taskProposals, []);
+    agent.approve({ id, scope, planVersion: review.planVersion, ids: review.plan.items.map((item) => item.id) });
+    const done = await waitFor(() => agent.state().status === 'done' && agent.state());
+    assert.equal(done.saved, 3);
+    assert.equal(store.tasks().length, 0);
+    assert.deepEqual(done.taskProposals.map((proposal) => proposal.key), ['review::Atlas']);
+    assert.equal(done.taskProposals[0].title, '1 gesicherter Chat braucht Review');
+    assert.match(done.taskProposals[0].notes, /Teil 2 · Umsetzung/);
+    assert.equal(done.taskProposals[0].chatId, done.items.find((item) => item.label === 'Teil 2').chatId);
+    assert.throws(() => agent.acceptTasks({ id, keys: [] }), /mindestens eine/i);
+    assert.throws(() => agent.acceptTasks({ id, keys: ['review::Unbekannt'] }), /gehört nicht/i);
+    assert.equal(store.tasks().length, 0);
+    assert.deepEqual(agent.acceptTasks({ id, keys: ['review::Atlas'] }).taskProposals, []);
+    const tasks = store.tasks();
+    assert.equal(tasks.length, 1);
+    assert.deepEqual([tasks[0].status, tasks[0].source, tasks[0].sourceRun], ['open', 'agent', id]);
+    assert.equal(tasks[0].projectId, store.projectIdByName('Atlas'));
+    assert.equal(tasks[0].chatId, done.taskProposals[0].chatId);
+    assert.throws(() => agent.acceptTasks({ id, keys: ['review::Atlas'] }), /gehört nicht/i);
+    assert.equal(store.tasks().length, 1);
+  } finally { agent.disconnect('Test beendet'); store.close(); }
+});

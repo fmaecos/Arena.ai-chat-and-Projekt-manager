@@ -4,6 +4,10 @@
   "private": true,
   "description": "Lokaler Workspace für Browser-Chats, Projekte und einen Sprachassistenten.",
   "author": "Kontext Workspace",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fmaecos/Arena.ai-chat-and-Projekt-manager.git"
+  },
   "type": "module",
   "main": "desktop/main.mjs",
   "engines": {

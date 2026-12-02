@@ -7,6 +7,7 @@ import { seedDemo } from './demo.mjs';
 import { answerAssistant, transcribe } from './assistant.mjs';
 import { ArchiveAgent } from './archive-agent.mjs';
 import { demoAgentServices, demoScope } from './demo-agent.mjs';
+import { appVersion, updateStatus } from './update.mjs';
 
 const isToken = (a, b) => {
   if (typeof a !== 'string' || typeof b !== 'string' || !b) return false;
@@ -125,7 +126,7 @@ export function createApi({ filename = ':memory:', demo = false, desktopToken = 
       const reply = (value, status = 200) => send(res, status, value);
       const body = (limit) => json(req, limit);
       if (method === 'GET' && pathname === '/api/bootstrap') {
-        return reply({ demo, chats: store.chats(), projects: store.projects(), files: store.files(), settings: store.settings(), browser: channel.state(paired()) });
+        return reply({ demo, version: appVersion, chats: store.chats(), projects: store.projects(), tasks: store.tasks(), files: store.files(), settings: store.settings(), browser: channel.state(paired()) });
       }
       if (method === 'GET' && /^\/api\/live(?:\/[a-f0-9-]{36})?$/.test(pathname)) {
         const state = channel.state(paired());
@@ -133,6 +134,9 @@ export function createApi({ filename = ':memory:', demo = false, desktopToken = 
         return reply(state);
       }
       if (method === 'GET' && pathname === '/api/settings') return reply(store.settings(true));
+      if (method === 'GET' && pathname === '/api/update') {
+        return reply(demo ? { state: 'disabled', current: appVersion } : await updateStatus(fetcher));
+      }
       if (method === 'PATCH' && pathname === '/api/settings') {
         const input = await body();
         const changes = {};
@@ -166,13 +170,14 @@ export function createApi({ filename = ':memory:', demo = false, desktopToken = 
       }
       if (method === 'POST' && pathname === '/api/search') {
         const search = text((await body()).query, 240).toLowerCase();
-        if (!search) return reply({ chats: [], projects: [], files: [] });
+        if (!search) return reply({ chats: [], projects: [], tasks: [], files: [] });
         const words = search.split(/\s+/);
         const like = words.map((word) => `%${word.replace(/[\\%_]/g, '\\$&')}%`);
         const clauses = like.map(() => "(unicode_lower(title || ' ' || messages) LIKE ? ESCAPE '\\')").join(' AND ');
         const ids = new Set(store.db.prepare(`SELECT id FROM chats WHERE ${clauses} ORDER BY updated_at DESC LIMIT 12`).all(...like).map((row) => row.id));
         const contains = (value) => words.every((word) => value.toLowerCase().includes(word));
         return reply({ chats: store.chats().filter((chat) => ids.has(chat.id)), projects: store.projects().filter((p) => contains(`${p.name} ${p.description}`)).slice(0, 8),
+          tasks: store.tasks().filter((task) => contains(`${task.title} ${task.notes}`)).slice(0, 8),
           files: store.files().filter((file) => contains(file.path)).slice(0, 12) });
       }
       if (method === 'GET' && pathname === '/api/snippets') {
@@ -200,12 +205,25 @@ export function createApi({ filename = ':memory:', demo = false, desktopToken = 
         if (demo && store.projects().length >= 60) throw new AppError(413, 'Das Projektlimit der Demo ist erreicht.');
         return reply(store.saveProject(await body()), 201);
       }
+      // An export holds up to 48 MB of file bytes; base64 plus JSON overhead needs a wider body limit.
+      if (method === 'POST' && pathname === '/api/projects/import') return reply(store.importProject(await body(72 * 1024 * 1024)), 201);
       const project = pathname.match(/^\/api\/projects\/([\w-]+)(\/export)?$/);
       if (project) {
         const [, id, exportSuffix] = project;
         if (method === 'GET' && exportSuffix) return reply(store.exportProject(id));
         if (method === 'PATCH' && !exportSuffix) { store.project(id); return reply(store.saveProject(await body(), id)); }
         if (method === 'DELETE' && !exportSuffix) { store.deleteProject(id); return reply({ deleted: true }); }
+      }
+      if (method === 'POST' && pathname === '/api/tasks') {
+        if (demo && store.tasks().length >= 200) throw new AppError(413, 'Das Aufgabenlimit der Demo ist erreicht.');
+        return reply(store.saveTask(await body()), 201);
+      }
+      if (method === 'POST' && pathname === '/api/tasks/cleanup') return reply(store.deleteCompletedTasks((await body()).projectId));
+      const taskId = pathname.match(/^\/api\/tasks\/([\w-]+)$/)?.[1];
+      if (taskId) {
+        if (method === 'GET') return reply(store.task(taskId));
+        if (method === 'PATCH') return reply(store.saveTask(await body(), taskId));
+        if (method === 'DELETE') { store.deleteTask(taskId); return reply({ deleted: true }); }
       }
       if (method === 'POST' && pathname === '/api/files') {
         const input = await body(17 * 1024 * 1024);
@@ -228,6 +246,7 @@ export function createApi({ filename = ':memory:', demo = false, desktopToken = 
       if (method === 'POST' && pathname === '/api/transcribe') return reply(await speech(await body(9 * 1024 * 1024)));
       if (method === 'GET' && pathname === '/api/agent') return reply({ run: agent.state() });
       if (method === 'POST' && pathname === '/api/agent/pause') return reply(agent.pause(await body()));
+      if (method === 'POST' && pathname === '/api/agent/tasks') return reply(agent.acceptTasks(await body()), 202);
       if (method === 'POST' && demo) {
         if (pathname === '/api/agent/start') return reply(agent.start({ ...await body(), scope: demoScope }), 202);
         if (pathname === '/api/agent/approve') return reply(agent.approve({ ...await body(), scope: demoScope }), 202);

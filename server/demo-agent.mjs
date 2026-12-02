@@ -39,7 +39,10 @@ export function demoAgentServices() {
       if (task === 'plan' && payload.page.tools.some((target) => target.ref === 'history')) return { tool: 'expand', ref: 'history' };
       if (task === 'classify') {
         const item = data.find((entry) => urlOf(entry.id) === payload.target.url);
-        return { isConversation: Boolean(item), mode: item?.mode, project: projects[item?.project]?.name, stage: projects[item?.project]?.stages[item?.stage] };
+        // Ein Modell kann den Modus überschätzen. Der Chat bleibt ohne zweite Antwortspur, wird zur Prüfung markiert
+        // und taucht am Ende des Laufs als Aufgabenvorschlag auf.
+        const mode = item?.id === 'support-test' ? 'duel' : item?.mode;
+        return { isConversation: Boolean(item), mode, project: projects[item?.project]?.name, stage: projects[item?.project]?.stages[item?.stage] };
       }
       const items = (payload.catalog || []).flatMap(([id, name]) => {
         const entry = data.find((candidate) => candidate.label === name);

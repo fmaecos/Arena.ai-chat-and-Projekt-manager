@@ -40,5 +40,8 @@ export function seedDemo(store, channel) {
   store.addFile({ path: 'Notizen.md', projectId: 'dashboard', mime: 'text/markdown' }, Buffer.from('# Dashboard Redesign\n\n## Nächste Schritte\n\n- Dashboard-Route entwerfen\n- Cache-Struktur besprechen\n- UI-Prototyp testen\n'), 'file-notes');
   store.addFile({ path: 'planung/checkliste.txt', projectId: 'website', mime: 'text/plain' }, Buffer.from('Relaunch-Checkliste\n\n1. Weiterleitungen testen\n2. Metadaten prüfen\n3. Go-live freigeben'), 'file-relaunch');
   store.addFile({ path: 'prompts/beispiele.json', projectId: 'playground', mime: 'application/json' }, Buffer.from(JSON.stringify({ name: 'Vergleich', prompt: 'Erkläre HTTP-Caching in drei Sätzen.' }, null, 2)), 'file-prompts');
+  store.saveTask({ title: 'Farbtokens für das Design-System abstimmen', notes: 'Kontrastwerte auf dunklem Hintergrund prüfen und festhalten.', projectId: 'dashboard' }, 'task-design');
+  store.saveTask({ title: 'Weiterleitungen vor dem Go-live testen', notes: 'Alte Pfade der Team-Website auf die neuen URLs mappen.', projectId: 'website', status: 'done' }, 'task-relaunch');
+  store.saveTask({ title: 'Prompt-Vergleich dokumentieren', notes: '', projectId: null }, 'task-prompts');
   channel.setLive({ tab: { id: 1, windowId: 1, platform: 'chatgpt', url: demoChat.url, title: demoChat.title }, chat: demoChat });
 }

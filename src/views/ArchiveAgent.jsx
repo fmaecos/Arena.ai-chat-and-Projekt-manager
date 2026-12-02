@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Archive, ArrowRight, Check, ChevronRight, Chrome, CircleHelp, FolderTree, ListChecks, Pause, Play, ScanLine, ShieldCheck, Sparkles } from 'lucide-react';
+import { Archive, ArrowRight, Check, ChevronRight, Chrome, CircleHelp, FolderTree, ListChecks, ListTodo, Pause, Play, ScanLine, ShieldCheck, Sparkles } from 'lucide-react';
 import { api } from '../api.js';
 import { Button, ErrorLine, formatTime, modeNames, PlatformIcon, ProjectSymbol, StatusDot } from '../components/ui.jsx';
 import { Heading } from './Workspace.jsx';
@@ -40,6 +40,21 @@ function Structure({ plan }) {
       <h4><ProjectSymbol color={i % 2 ? 'mint' : 'violet'} />{project.name}</h4><div className="phase-chips">{project.stages.map((stage) => <span key={stage}>{stage}</span>)}</div>
     </div>)}</div>
   </div>;
+}
+function TaskProposals({ run, control, busy, navigate }) {
+  const [choice, setChoice] = useState(() => new Set(run.taskProposals.map((proposal) => proposal.key)));
+  const chosen = run.taskProposals.filter((proposal) => choice.has(proposal.key));
+  const toggle = (key) => setChoice((old) => { const next = new Set(old); next.has(key) ? next.delete(key) : next.add(key); return next; });
+  return <section className="agent-review card agent-tasks">
+    <div className="agent-review-heading"><div><h3>Vorgeschlagene Aufgaben</h3><p>{chosen.length} von {run.taskProposals.length} ausgewählt · ohne deine Freigabe wird nichts angelegt</p></div>
+      <Button icon={ListTodo} variant="primary" busy={busy} disabled={!chosen.length} onClick={() => control('tasks', { keys: chosen.map((proposal) => proposal.key) })}>Aufgaben anlegen</Button></div>
+    <div className="agent-review-items">{run.taskProposals.map((proposal) => <label className="agent-review-item" key={proposal.key}>
+      <input type="checkbox" checked={choice.has(proposal.key)} onChange={() => toggle(proposal.key)} />
+      <span><strong>{proposal.title}</strong><small>{proposal.notes.split('\n').slice(0, 3).join(' · ')}</small></span>
+      {proposal.project && <span className="mode-badge chat">{proposal.project}</span>}
+    </label>)}</div>
+    <button type="button" className="agent-replace inline-button" onClick={() => navigate({ page: 'tasks' })}>Zur Aufgabenansicht</button>
+  </section>;
 }
 export default function ArchiveAgentView({ data, run, statusError, onRun, onSettings, navigate }) {
   const demo = data.demo;
@@ -113,6 +128,7 @@ export default function ArchiveAgentView({ data, run, statusError, onRun, onSett
           <Check size={17} /><span><strong>{item.label}</strong><small>{[itemStates[item.status], item.stage, item.note].filter(Boolean).join(' · ')}</small></span><span className={`mode-badge ${item.mode}`}>{modeNames[item.mode]}</span><ArrowRight size={15} />
         </button> : <div key={item.id} className="agent-review-item"><StatusDot tone={item.status === 'reading' ? 'violet' : 'muted'} /><span><strong>{item.label}</strong><small>{[itemStates[item.status], item.note].filter(Boolean).join(' · ')}</small></span></div>)}
       </section>}
+      {complete && run.taskProposals?.length > 0 && <TaskProposals key={run.id} run={run} control={control} busy={busy} navigate={navigate} />}
       <RunLog run={run} />
       {complete && demo && <Button className="agent-repeat" icon={Play} onClick={() => start()} busy={busy}>{startLabel}</Button>}
     </>}
