@@ -177,3 +177,26 @@ test('workspace instructions propose allowlisted views and seed a project dialog
   assert.equal((await call('/bootstrap')).data.projects.length, 0);
   assert.equal((await call('/browser/commands', 'POST', view)).status, 400);
 });
+
+test('tasks are workspace records with project link, status, search and export', async () => {
+  assert.deepEqual((await call('/bootstrap')).data.tasks, []);
+  const project = (await call('/projects', 'POST', { name: 'Archivpflege' })).data;
+  const created = await call('/tasks', 'POST', { title: 'Drei Chats prüfen', notes: '- Chat A\n- Chat B', projectId: project.id });
+  assert.equal(created.status, 201);
+  assert.deepEqual([created.data.status, created.data.source, created.data.sourceRun, created.data.completedAt], ['open', 'manual', '', null]);
+  assert.equal((await call('/tasks', 'POST', { title: '   ' })).status, 400);
+  assert.equal((await call('/tasks', 'POST', { title: 'Fremd', projectId: 'gibt-es-nicht' })).status, 400);
+  const done = (await call(`/tasks/${created.data.id}`, 'PATCH', { status: 'done' })).data;
+  assert.equal(done.status, 'done');
+  assert.ok(done.completedAt);
+  assert.equal((await call(`/tasks/${created.data.id}`, 'PATCH', { status: 'open' })).data.completedAt, null);
+  assert.equal((await call(`/tasks/${created.data.id}`, 'PATCH', { title: 'Vier Chats prüfen' })).data.notes, '- Chat A\n- Chat B');
+  assert.equal((await call('/search', 'POST', { query: 'Chats prüfen' })).data.tasks[0].id, created.data.id);
+  assert.deepEqual((await call('/assistant', 'POST', { prompt: 'Zeige meine Aufgaben.' })).data.action, { type: 'navigate_workspace', page: 'tasks' });
+  assert.equal((await call(`/projects/${project.id}/export`)).data.tasks[0].id, created.data.id);
+  await call(`/projects/${project.id}`, 'DELETE');
+  assert.equal((await call(`/tasks/${created.data.id}`)).data.projectId, null);
+  assert.equal((await call(`/tasks/${created.data.id}`, 'DELETE')).data.deleted, true);
+  assert.equal((await call(`/tasks/${created.data.id}`)).status, 404);
+  assert.equal((await call(`/tasks/${created.data.id}`, 'DELETE')).status, 404);
+});

@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Archive, ChevronDown, Chrome, Code2, Database, Folder, FolderOpen, Layers3, MessageSquare, PanelRightOpen, Plus, ScanLine, Search, Settings, ShieldCheck } from 'lucide-react';
+import { Archive, ChevronDown, Chrome, Code2, Database, Folder, FolderOpen, Layers3, ListTodo, MessageSquare, PanelRightOpen, Plus, ScanLine, Search, Settings, ShieldCheck } from 'lucide-react';
 import { api, sleep } from './api.js';
 import Assistant from './components/Assistant.jsx';
 import Dialogs from './components/Dialogs.jsx';
 import { Button, ErrorLine, IconButton, Logo, ProjectSymbol, StatusDot, Toasts } from './components/ui.jsx';
 import { CodeView, FilesView } from './views/Files.jsx';
 import { ArchiveView, LiveView, Loading, ProjectsView } from './views/Workspace.jsx';
+import { TasksView } from './views/Tasks.jsx';
 import ArchiveAgentView from './views/ArchiveAgent.jsx';
 
 const navItems = [
-  ['agent', ScanLine, 'Archiv-Agent'], ['live', MessageSquare, 'Live-Chat'], ['archive', Archive, 'Chat-Archiv'], ['projects', Folder, 'Projekte'], ['files', FolderOpen, 'Dateien'], ['code', Code2, 'Code-Ansicht'],
+  ['agent', ScanLine, 'Archiv-Agent'], ['live', MessageSquare, 'Live-Chat'], ['archive', Archive, 'Chat-Archiv'], ['projects', Folder, 'Projekte'], ['tasks', ListTodo, 'Aufgaben'], ['files', FolderOpen, 'Dateien'], ['code', Code2, 'Code-Ansicht'],
 ];
 const initialView = { page: 'agent' };
 const statusName = { demo: 'Chrome-Demo', connected: 'Chrome verbunden', offline: 'Chrome offline', unpaired: 'Chrome nicht gekoppelt' };
@@ -136,11 +137,11 @@ export default function App() {
   };
   const connection = browserFeedback ? 'offline' : data?.browser.connection;
   const online = ['connected', 'demo'].includes(connection);
-  const pageProps = { data, view, navigate, dialog: setDialog, notify };
+  const pageProps = { data, view, navigate, dialog: setDialog, notify, reload };
   const page = !data ? error ? <div className="workspace-page"><ErrorLine>{error}</ErrorLine><Button onClick={() => reload().catch(() => {})}>Erneut versuchen</Button></div>
     : <div className="workspace-page"><Loading>Workspace wird geöffnet …</Loading></div>
-    : view.page === 'archive' ? <ArchiveView {...pageProps} /> : view.page === 'projects' ? <ProjectsView {...pageProps} /> : view.page === 'files' ? <FilesView {...pageProps} />
-      : view.page === 'code' ? <CodeView {...pageProps} />
+    : view.page === 'archive' ? <ArchiveView {...pageProps} /> : view.page === 'projects' ? <ProjectsView {...pageProps} /> : view.page === 'tasks' ? <TasksView {...pageProps} />
+      : view.page === 'files' ? <FilesView {...pageProps} /> : view.page === 'code' ? <CodeView {...pageProps} />
         : view.page === 'agent' ? <ArchiveAgentView data={data} run={agentRun} statusError={agentError} onRun={updateRun} onSettings={openSettings} navigate={navigate} /> : <LiveView browser={{ ...data.browser, connection }} onSettings={openSettings} onSave={saveLive} runBrowser={runBrowser} notify={notify} />;
 
   return <div className={`app-shell${assistantVisible ? ' has-assistant' : ''}`}>
@@ -168,7 +169,7 @@ export default function App() {
       <div><span><StatusDot /> Lokaler Workspace</span><i /><span className="status-private"><ShieldCheck size={13} /> {data?.demo ? 'Demo-Modus' : 'Privat auf diesem Gerät'}</span></div>
       <div><button type="button" className="status-extension" onClick={() => openSettings('chrome')} disabled={!ready}><Chrome size={13} /> Chrome-Erweiterung</button><i /><span className="version">v0.2.0</span></div>
     </footer>
-    <Dialogs key={dialog ? `${dialog.kind}-${dialog.tab || dialog.chat?.id || dialog.project?.id || dialog.file?.id || ''}` : 'closed'} config={dialog} data={data} close={() => setDialog(null)} changed={reload} notify={notify}
+    <Dialogs key={dialog ? `${dialog.kind}-${dialog.tab || dialog.chat?.id || dialog.project?.id || dialog.task?.id || dialog.file?.id || ''}` : 'closed'} config={dialog} data={data} close={() => setDialog(null)} changed={reload} notify={notify}
       navigate={navigate} openDialog={setDialog} onSettingsChange={updateSettings} />
     <Toasts toasts={toasts} dismiss={dismiss} />
   </div>;

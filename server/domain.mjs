@@ -100,7 +100,7 @@ export function normalizeAction(value) {
       const url = webUrl(value.url);
       return url ? { type: 'open_tab', url } : null;
     }
-    case 'navigate_workspace': return ['live', 'archive', 'projects', 'files', 'code'].includes(value.page)
+    case 'navigate_workspace': return ['live', 'archive', 'projects', 'tasks', 'files', 'code'].includes(value.page)
       ? { type: 'navigate_workspace', page: value.page } : null;
     case 'new_project': return { type: 'new_project', name: text(value.name, 80) };
     case 'focus_chat':

@@ -54,7 +54,43 @@ export class ArchiveAgent {
     if (!this.run) return null;
     const { id, status, scope, purpose, plan, planVersion, items, current, notice, updatedAt, log, catalog, resumeStage } = this.run;
     return { id, status, origin: scope.origin, purpose, plan, planVersion, items, current, notice, updatedAt, log, resumeStage, observedCount: catalog.length,
-      saved: items.filter((item) => item.status === 'saved').length, skipped: items.filter((item) => item.status === 'skipped').length };
+      saved: items.filter((item) => item.status === 'saved').length, skipped: items.filter((item) => item.status === 'skipped').length,
+      taskProposals: status === 'done' ? this.openTaskProposals(this.run) : [] };
+  }
+  // Follow-up work is only ever proposed. Nothing reaches the tasks table without an explicit acceptTasks call.
+  taskProposals(run) {
+    const review = new Map();
+    for (const item of run.items) {
+      if (item.status !== 'saved' || !item.note) continue;
+      review.set(item.project || '', [...(review.get(item.project || '') || []), item]);
+    }
+    const proposals = [...review].map(([project, items]) => ({ key: `review::${project}`, project,
+      title: `${items.length} ${items.length === 1 ? 'gesicherter Chat braucht' : 'gesicherte Chats brauchen'} Review`,
+      notes: items.map((item) => `- ${item.label}${item.stage ? ` · ${item.stage}` : ''}`).join('\n') }));
+    const skipped = run.items.filter((item) => item.status === 'skipped');
+    if (skipped.length) proposals.push({ key: 'skipped', project: '',
+      title: `${skipped.length} Chat-${skipped.length === 1 ? 'Ziel wurde' : 'Ziele wurden'} beim Archivieren übersprungen`,
+      notes: skipped.map((item) => `- ${item.label}: ${item.note}`).join('\n') });
+    return proposals;
+  }
+  openTaskProposals(run) {
+    const accepted = new Set(run.acceptedTasks || []);
+    return this.taskProposals(run).filter((proposal) => !accepted.has(proposal.key));
+  }
+  acceptTasks(input) {
+    const run = this.checkId(input.id);
+    if (run.status !== 'done') throw new AppError(409, 'Aufgaben können erst nach einem abgeschlossenen Archivlauf angelegt werden.');
+    const keys = new Set(Array.isArray(input.keys) ? input.keys.filter((key) => typeof key === 'string') : []);
+    if (!keys.size) throw new AppError(400, 'Wähle mindestens eine vorgeschlagene Aufgabe aus.');
+    const chosen = this.openTaskProposals(run).filter((proposal) => keys.has(proposal.key));
+    if (chosen.length !== keys.size) throw new AppError(400, 'Mindestens ein Vorschlag gehört nicht zum aktuellen Archivlauf.');
+    for (const proposal of chosen) {
+      this.store.saveTask({ title: proposal.title, notes: proposal.notes, projectId: this.store.projectIdByName(proposal.project),
+        source: 'agent', sourceRun: run.id });
+      run.acceptedTasks = [...(run.acceptedTasks || []), proposal.key];
+    }
+    this.event(run, `${chosen.length} ${chosen.length === 1 ? 'Aufgabe aus dem Archivlauf angelegt.' : 'Aufgaben aus dem Archivlauf angelegt.'}`);
+    return this.state();
   }
   checkId(id) {
     if (!this.run || id !== this.run.id) throw new AppError(404, 'Dieser Archivlauf ist nicht mehr aktiv. Aktualisiere die Ansicht.');

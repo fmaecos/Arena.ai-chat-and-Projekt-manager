@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, AudioLines, Check, Chrome, Copy, Database, Download, FilePlus2, Folder, FolderOpen, HardDrive, Info, LockKeyhole, Plus, RefreshCw, Search, ShieldCheck, Sparkles, Trash2, Upload } from 'lucide-react';
+import { ArrowUpRight, AudioLines, Check, Chrome, Copy, Database, Download, FilePlus2, Folder, FolderOpen, HardDrive, Info, ListTodo, LockKeyhole, Plus, RefreshCw, Search, ShieldCheck, Sparkles, Trash2, Upload } from 'lucide-react';
 import { api, asBase64, copyText } from '../api.js';
 import { Button, ErrorLine, FileIcon, formatSize, modeNames, Modal, PlatformIcon, ProjectSymbol, projectsColors, StatusDot } from './ui.jsx';
 import { downloadFile, FilePreview, isText } from '../views/Files.jsx';
@@ -54,7 +54,7 @@ function RecordDialog({ config, data, close, changed, notify }) {
 function DeleteDialog({ config, close, changed, notify }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const labels = { chat: ['Chat', 'chats'], project: ['Projekt', 'projects'], file: ['Datei', 'files'] };
+  const labels = { chat: ['Chat', 'chats'], project: ['Projekt', 'projects'], task: ['Aufgabe', 'tasks'], file: ['Datei', 'files'] };
   const [label, path] = labels[config.type];
   async function remove() {
     setBusy(true);
@@ -65,6 +65,34 @@ function DeleteDialog({ config, close, changed, notify }) {
   return <Modal title={`${label} löschen?`} onClose={close}>
     <div className="modal-body"><p>„{config.item.name || config.item.title}“ wird aus dem Workspace gelöscht. {config.type === 'project' ? 'Die zugehörigen Chats und Dateien bleiben ohne Projektzuordnung erhalten.' : 'Diese Aktion lässt sich nicht rückgängig machen.'}</p><ErrorLine>{error}</ErrorLine></div>
     <div className="modal-actions"><Button autoFocus onClick={close}>Abbrechen</Button><Button variant="danger" icon={Trash2} busy={busy} onClick={remove}>Endgültig löschen</Button></div>
+  </Modal>;
+}
+
+function TaskDialog({ config, data, close, changed, notify }) {
+  const existing = config.task;
+  const [title, setTitle] = useState(existing?.title || '');
+  const [notes, setNotes] = useState(existing?.notes || '');
+  const [projectId, setProjectId] = useState(existing?.projectId ?? '');
+  const [status, setStatus] = useState(existing?.status || 'open');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function save(event) {
+    event.preventDefault(); if (busy) return;
+    setBusy(true); setError('');
+    try {
+      await api(existing ? `/tasks/${existing.id}` : '/tasks', existing ? 'PATCH' : 'POST', { title, notes, projectId: projectId || null, status });
+      await changed(); notify(existing ? 'Aufgabe aktualisiert.' : 'Aufgabe angelegt.'); close();
+    } catch (failure) { setError(failure.message); } finally { setBusy(false); }
+  }
+  return <Modal title={existing ? 'Aufgabe bearbeiten' : 'Neue Aufgabe'} description={existing ? 'Titel, Notizen, Projekt und Status dieser Aufgabe.' : 'Notiere, was am Archiv noch zu tun ist.'} onClose={close}>
+    <form onSubmit={save}><div className="modal-body">
+      <label className="field"><span>Titel</span><input autoFocus required maxLength={160} placeholder="z. B. Zuordnung von 3 Chats prüfen" value={title} onChange={(event) => setTitle(event.target.value)} /></label>
+      <label className="field"><span>Notizen <small>optional</small></span><textarea rows="4" maxLength={4000} placeholder="Was ist zu tun?" value={notes} onChange={(event) => setNotes(event.target.value)} /></label>
+      <div className="field-pair"><ProjectSelect projects={data.projects} value={projectId} onChange={setProjectId} />
+        <label className="field"><span>Status</span><select aria-label="Status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="open">Offen</option><option value="done">Erledigt</option></select></label></div>
+      {existing?.source === 'agent' && <div className="inline-info"><Info size={15} /> Diese Aufgabe wurde aus einem Archivlauf vorgeschlagen und von dir freigegeben.</div>}
+      <ErrorLine>{error}</ErrorLine>
+    </div><div className="modal-actions"><Button onClick={close}>Abbrechen</Button><Button type="submit" variant="primary" icon={existing ? Check : Plus} busy={busy}>{existing ? 'Speichern' : 'Aufgabe anlegen'}</Button></div></form>
   </Modal>;
 }
 
@@ -209,16 +237,17 @@ function SearchDialog({ data, close, navigate, openDialog }) {
     }, 160);
     return () => { mounted = false; clearTimeout(timeout); };
   }, [trimmed]);
-  const result = !trimmed ? { chats: data.chats.slice(0, 4), projects: [], files: [] } : search.query === trimmed ? search.result : null;
+  const result = !trimmed ? { chats: data.chats.slice(0, 4), projects: [], tasks: [], files: [] } : search.query === trimmed ? search.result : null;
   const rows = [
     ...(result?.chats || []).map((chat) => ({ key: chat.id, label: chat.title, badge: 'Chat', symbol: <PlatformIcon small platform={chat.platform} />, open: () => navigate({ page: 'archive', id: chat.id }) })),
     ...(result?.projects || []).map((project) => ({ key: project.id, label: project.name, badge: 'Projekt', symbol: <ProjectSymbol color={project.color} />, open: () => navigate({ page: 'projects', id: project.id }) })),
+    ...(result?.tasks || []).map((task) => ({ key: task.id, label: task.title, badge: task.status === 'done' ? 'Aufgabe · erledigt' : 'Aufgabe', symbol: <ListTodo size={17} />, open: () => navigate({ page: 'tasks' }) })),
     ...(result?.files || []).map((file) => ({ key: file.id, label: file.path, badge: 'Datei', symbol: <FileIcon file={file} />, open: () => openDialog({ kind: 'file', file }) })),
   ];
   const activate = (row) => { close(); row.open(); };
   return <Modal title="Workspace durchsuchen" className="search-modal" onClose={close}>
     <div className="modal-body">
-      <label className="filter-input search-field"><Search size={18} /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} maxLength={240} aria-label="Workspace-Suchbegriff" placeholder="Chats, Projekte, Dateien …" onKeyDown={(event) => {
+      <label className="filter-input search-field"><Search size={18} /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} maxLength={240} aria-label="Workspace-Suchbegriff" placeholder="Chats, Projekte, Aufgaben, Dateien …" onKeyDown={(event) => {
         if (event.key === 'Enter' && rows[0]) { event.preventDefault(); activate(rows[0]); }
       }} /></label>
       <div className="search-results scroll-region"><h3>{!trimmed ? 'Zuletzt archiviert' : 'Suchergebnisse'}</h3>
@@ -234,6 +263,7 @@ export default function Dialogs({ config, data, close, changed, notify, navigate
   const props = { config, data, close, changed, notify, navigate, openDialog, onSettingsChange };
   if (config.kind === 'delete') return <DeleteDialog {...props} />;
   if (config.kind === 'import') return <ImportDialog {...props} />;
+  if (config.kind === 'task') return <TaskDialog {...props} />;
   if (config.kind === 'file') return <FileDialog {...props} />;
   if (config.kind === 'settings') return <SettingsDialog {...props} />;
   if (config.kind === 'search') return <SearchDialog {...props} />;
