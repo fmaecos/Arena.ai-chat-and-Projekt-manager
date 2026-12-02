@@ -274,12 +274,16 @@ test('the desktop reports its version and finds newer releases without downloadi
     requested = { url, options };
     return Response.json({ tag_name: 'v99.0.0', html_url: 'https://github.com/fmaecos/Arena.ai-chat-and-Projekt-manager/releases/tag/v99.0.0',
       published_at: '2026-12-01T10:00:00Z', body: 'Neu: Aufgaben.',
-      assets: [{ name: 'Kontext-99.0.0.AppImage', size: 1234, browser_download_url: 'https://github.com/fmaecos/Arena.ai-chat-and-Projekt-manager/releases/download/v99.0.0/Kontext-99.0.0.AppImage' }] });
+      assets: [{ name: 'Kontext-99.0.0.AppImage', size: 1234, browser_download_url: 'https://github.com/fmaecos/Arena.ai-chat-and-Projekt-manager/releases/download/v99.0.0/Kontext-99.0.0.AppImage' },
+        { name: 'Kontext Setup 99.0.0.exe', size: 4321, browser_download_url: 'https://github.com/fmaecos/Arena.ai-chat-and-Projekt-manager/releases/download/v99.0.0/Kontext%20Setup%2099.0.0.exe' }] });
   };
   const status = (await call('/update')).data;
   assert.equal(status.state, 'update');
-  assert.deepEqual([status.current, status.latest, status.asset.size], [version, '99.0.0', 1234]);
-  assert.match(status.download, /Kontext-99\.0\.0\.AppImage$/);
+  assert.deepEqual([status.current, status.latest], [version, '99.0.0']);
+  // The runner's own platform decides which installer is offered, so both assets ship with the fixture.
+  assert.equal(status.asset.name, process.platform === 'win32' ? 'Kontext Setup 99.0.0.exe' : 'Kontext-99.0.0.AppImage');
+  assert.equal(status.asset.size, process.platform === 'win32' ? 4321 : 1234);
+  assert.ok(status.download.startsWith('https://github.com/fmaecos/Arena.ai-chat-and-Projekt-manager/releases/download/v99.0.0/'));
   assert.match(requested.url, /^https:\/\/api\.github\.com\/repos\/.+\/releases\/latest$/);
   assert.equal(requested.options.redirect, 'error');
   mockFetch = async () => new Response('', { status: 404 });
