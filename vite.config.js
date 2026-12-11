@@ -45,6 +45,8 @@ export default defineConfig({
   plugins: [react(), demoApi()],
   // strictPort: another dev server on 5173 must fail loudly instead of silently moving to 5174,
   // where the fixed preview URL would point at nothing and the app looks offline.
+  // scripts/dev-server.mjs clears an orphaned vite that still holds the port, so this
+  // failure only surfaces for genuinely foreign processes.
   // The preview proxy may probe over the sandbox's own hostname (e2b.local) as well as the
   // public *.e2b.app origin; a blocked host turns the preview red right after startup.
   server: { host: '0.0.0.0', port: 5173, strictPort: true, allowedHosts: ['.e2b.app', 'e2b.local', '.e2b.local'], warmup: { clientFiles: ['./src/main.jsx'] } },

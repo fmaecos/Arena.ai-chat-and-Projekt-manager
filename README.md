@@ -91,3 +91,17 @@ Im Desktop findest du unter **Einstellungen → Speicher** den Bereich **Updates
 - `desktop/` und `src/`: Electron und React, inklusive Datei- und Projektexport. Die Desktop-Weboberfläche zeigt den Archivlauf; die Freigabe echter Chat-Ziele findet im Chrome-Seitenbereich statt.
 
 `npm test` prüft unter anderem Tab-/Origin-Bindung, Planänderungen und Freigaben, einen simulierten 40-Chat-Lauf mit Fortsetzung, Antwortspuren und Aufnahmeversionen, DOM-Extraktion, Kopplung, Suche und Exporte. `npm run build` baut die Oberfläche. Ein Testlauf gegen ein echtes angemeldetes Chat-Konto, ein lokales Modell und Mikrofon ist für die konkrete Website und das Zielsystem zusätzlich sinnvoll.
+
+### Wenn der Dev-Server sofort wieder stoppt
+
+`npm run dev` startet über `scripts/dev-server.mjs`, nicht direkt über Vite. Der Grund ist ein Fehlerbild, das leicht als „die App ist kaputt“ missverstanden wird:
+
+1. `npm run dev` beendet beim Stoppen nur die eigene Shell. Der bereits gestartete `vite`-Prozess kann als **Waise weiterlaufen** und Port 5173 halten.
+2. Der nächste Start findet den Port belegt. Vite bricht mit `EADDRINUSE: Port 5173 is already in use` ab.
+3. `strictPort` ist absichtlich gesetzt, damit Vite nicht still auf 5174 ausweicht. Sonst zeigt eine feste Preview-Adresse auf einen Port, unter dem nichts läuft, und das Ganze sieht wie ein Absturz der Anwendung aus.
+
+`scripts/dev-server.mjs` prüft den Port deshalb **vor** dem Start. Hält ihn ein verwaister Vite-Prozess, beendet das Skript ihn (`SIGTERM`, notfalls `SIGKILL`) und startet danach normal. Ein fremdes Programm auf dem Port wird nie angefasst; das Skript bricht dann mit einer klaren Meldung ab. Signale werden an das Kind durchgereicht, damit beim Beenden keine neue Waise entsteht.
+
+Wenn der Start trotzdem scheitert, hilft die Meldung: Sie nennt die PID, die den Port hält (`ss -ltnp 'sport = :5173'` zeigt sie ebenfalls). In Containern und Preview-Umgebungen zusätzlich prüfen, ob der Proxy-Host in `server.allowedHosts` steht. Fehlt er, antwortet Vite mit `403 Blocked request. This host ... is not allowed`, während der Prozess selbst gesund weiterläuft.
+
+Für den Desktop-Betrieb gilt dieselbe Falle: Ein alter `Kontext`-Prozess hält ebenfalls Port 17654. Die App meldet das beim Start ausdrücklich, statt still zu scheitern.
