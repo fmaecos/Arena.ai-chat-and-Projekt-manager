@@ -14,7 +14,7 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev-server.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "desktop": "npm run build && electron .",
