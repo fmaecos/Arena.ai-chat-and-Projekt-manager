@@ -87,9 +87,9 @@ Jede Farbe steht als `var(--token)` im CSS. Die Tokens liegen oben in `styles.cs
 ### Werkzeuge
 
 ```sh
-node scripts/css-tokens.mjs            # Vorschau: was würde umgestellt?
-node scripts/css-tokens.mjs --write    # anwenden (legt .bak an)
-node scripts/verify-tokens.mjs         # prüft Verlustfreiheit
+npm run tokens          # Vorschau: was würde umgestellt? Schreibt nichts.
+npm run tokens -- --write   # anwenden (legt .bak an)
+npm run tokens:verify   # prüft, dass jede Deklaration denselben Wert behält
 ```
 
 - **`css-tokens.mjs`** liest die Tokens aus `scripts/design-tokens.mjs`, ersetzt harte Farben durch `var()` und formatiert das CSS. Die Quelle ist immer die Originaldatei, ein zweiter Lauf ist deshalb gefahrlos.
