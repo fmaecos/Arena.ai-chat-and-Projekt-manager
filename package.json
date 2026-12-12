@@ -23,7 +23,11 @@
     "extension:zip": "node scripts/package-extension.mjs",
     "test": "node --test",
     "tokens": "node scripts/css-tokens.mjs",
-    "tokens:verify": "node scripts/verify-tokens.mjs"
+    "tokens:verify": "node scripts/verify-tokens.mjs",
+    "palette": "node scripts/palette-merge.mjs",
+    "palette:write": "node scripts/palette-merge.mjs --write",
+    "palette:revert": "node scripts/palette-merge.mjs --revert",
+    "palette:verify": "node scripts/palette-verify.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.0",

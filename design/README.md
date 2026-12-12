@@ -109,3 +109,12 @@ tragenden Tokens und die Semantik-Tokens bleiben unangetastet.
 
 Erzeugt aus dem echten CSS (`src/styles.css`, `src/views/archive-agent.css`), lädt
 nichts aus dem Netz und funktioniert offline.
+
+## palette-applied.html
+
+Was die Zusammenlegung bei ΔE 2 tatsächlich verändert hat: alle 144 verschobenen
+Tokens mit Vorher- und Nachher-Wert, dem gemessenen Abstand und einer Bewertung
+("gleich" bis "sichtbar"). Darüber vier echte UI-Flächen im jetzigen Zustand.
+
+Alle Werte stammen aus dem echten CSS (`src/styles.css` gegen `src/styles.css.bak`),
+nichts davon ist nachgebaut. Die Seite lädt nichts aus dem Netz.

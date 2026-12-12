@@ -82,7 +82,28 @@ Jede Farbe steht als `var(--token)` im CSS. Die Tokens liegen oben in `styles.cs
 | **semantik** | `--white`, `--shadow-deep`, `--scrim`, `--project-violet` | Farben mit erkennbarer Bedeutung: Weiß, Schatten, Schleier, Projektfarben. |
 | **roh** | `--slate-84`, `--violet-07` | Alle übrigen Farben, nach Familie gruppiert und **nach Helligkeit sortiert** (dunkel → hell). `--slate-05` ist also dunkler als `--slate-40`. |
 
-**Ehrlicher Befund:** Von 358 Farben werden **337 genau einmal** verwendet. Es gibt faktisch keine Palette, sondern 108 unterscheidbare Helligkeitsstufen. Die Roh-Tokens geben jeder Farbe einen stabilen Namen, aber sie sind ein **Vorrat**, keine fertige Palette. Der nächste sinnvolle Schritt wäre, die Regeln auf wenige Stufen zusammenzuziehen — das ändert die Optik und will bewusst entschieden sein.
+**Ehrlicher Befund:** Von 358 Farben werden **337 genau einmal** verwendet. Es gibt faktisch keine Palette, sondern 108 unterscheidbare Helligkeitsstufen. Die Roh-Tokens geben jeder Farbe einen stabilen Namen, aber sie sind ein **Vorrat**, keine fertige Palette.
+
+### Farben zusammengelegt
+
+Am 2026-12-11 wurden die Rohfarben auf **Schwelle ΔE 2** zusammengezogen: **337 → 193** sichtbare Farben, 43 % weniger. ΔE ist der Farbabstand im CIE-Lab-Raum; unter 2 liegt er unter der Wahrnehmungsschwelle.
+
+| Kennzahl | Wert |
+| --- | --- |
+| Tokens im Block | 356 (unverändert) |
+| davon verschoben | 144 (alle als `var()`-Alias) |
+| sichtbare Farben | 337 → **193** |
+| größte Abweichung | **ΔE 2,00** |
+| CORE und Semantik | unangetastet |
+
+Zusammengelegte Tokens zeigen jetzt per `var()` auf den Anker ihrer Gruppe, statt eine eigene Farbe zu tragen. Der Anker ist immer die **meistgenutzte** Farbe der Gruppe — so bleibt die häufigste Erscheinung exakt bei ihrem alten Wert. Beispiel:
+
+```css
+--slate-117:#423853;          /* Anker, häufigste Farbe der Gruppe */
+--slate-119:var(--slate-117); /* zeigt darauf, eigener Hex entfällt    */
+```
+
+Beide CSS-Dateien teilen **denselben Token-Block** — das ist getestet (`tests/palette.test.mjs`).
 
 ### Werkzeuge
 
@@ -95,6 +116,25 @@ npm run tokens:verify   # prüft, dass jede Deklaration denselben Wert behält
 - **`css-tokens.mjs`** liest die Tokens aus `scripts/design-tokens.mjs`, ersetzt harte Farben durch `var()` und formatiert das CSS. Die Quelle ist immer die Originaldatei, ein zweiter Lauf ist deshalb gefahrlos.
 - **`verify-tokens.mjs`** löst alle `var()` wieder auf und vergleicht **jede** CSS-Deklaration mit dem Original. Nur wenn 1.914 + 299 Deklarationen exakt übereinstimmen, gilt die Umstellung als verlustfrei. So fällt jede Farbverschiebung ohne Browser auf.
 - **`scripts/design-tokens.mjs`** ist die einzige Stelle für neue benannte Tokens. Core und Semantik dort pflegen, nicht im CSS.
+
+### Farben zusammenlegen
+
+```sh
+npm run palette                        # Vorschau: Vorschau, schreibt nichts
+npm run palette -- --threshold=3       # andere Schwelle testen
+npm run palette:write                  # anwenden (legt .bak an)
+npm run palette:verify                 # prüft die Zusammenlegung gegen .bak
+npm run palette:revert                 # aus .bak zurücknehmen
+```
+
+`palette-merge.mjs` clustert greedy: meistgenutzte Farbe wird Anker, jede weitere Farbe wandert in die nächste Gruppe, deren Anker höchstens ΔE `schwelle` entfernt liegt. **Gerechnet wird immer gegen den unveränderten Stand** (`.bak` falls vorhanden), sonst würde ein zweiter Lauf die gesetzten Aliase als „schon erledigt" lesen.
+
+`palette-verify.mjs` löst die `var()`-Ketten bis zum Hex auf und vergleicht **effektive Werte**, keine Rohtexte. Ein Alias zählt also als gleich, wenn am Ende dieselbe Farbe herauskommt. Zusätzlich prüft es, dass CORE und Semantik-Tokens sich nicht bewegt haben.
+
+Zwei Dinge, die leicht übersehen werden:
+
+- **Alpha-Werte** (8-stelliger Hex, z. B. `#8658ed31`) werden nicht zusammengelegt. Dort entscheidet die Deckkraft mit, und ein LAB-Abstand über den RGB-Anteil allein wäre irreführend.
+- **Kurzformen** wie `#fff2` bleiben stehen. Das ist gültiges CSS und wird im Browser korrekt aufgelöst. Wer sie mit expansiert, muss auf die Länge achten: `#fff` hat 4 Zeichen, `#fff2` hat 5 — `#fff2` ist *nicht* eine Maske.
 
 Das Skript schützt bewusst drei Fälle: `mask-image` (Alpha wirkt als Maske, nicht als Farbe), `#0008`/`#0005` (nur Maskenwerte) und Kurzformen wie `#fff`, die sonst mit vierstelligen Werten kollidieren. Wertet man diese falsch aus, verfärbt sich die Oberfläche — der Verifikationslauf hat genau solche Fehler gefunden.
 
