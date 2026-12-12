@@ -95,3 +95,17 @@ Comments arrive as a message listing each comment's number, artboard, the elemen
 (its data-dc-id or CSS path, and a text excerpt) and what the user wants. Make the change, then
 mark the comments resolved with `node design/.canvas/dc.mjs resolve`, with one line per comment on what you changed
 for it. Don't edit comments.json by hand.
+
+## palette-compare.html
+
+Vergleichsseite für den nächsten Design-Schritt: Sie zeigt echte UI-Ausschnitte
+(Seitenleiste, Karten, Buttons, Badges, Toast) in der aktuellen Optik und daneben
+dieselben Flächen mit zusammengelegten Farben.
+
+Die Stufen 0–8 sind wahrnehmbare Farbabstände (ΔE im LAB-Raum): unter 2 sieht
+niemand einen Unterschied, ab 5 wird es sichtbar. Farben, deren Abstand unter der
+gewählten Schwelle liegt, werden auf eine gemeinsame Farbe gezogen. Die 16
+tragenden Tokens und die Semantik-Tokens bleiben unangetastet.
+
+Erzeugt aus dem echten CSS (`src/styles.css`, `src/views/archive-agent.css`), lädt
+nichts aus dem Netz und funktioniert offline.
