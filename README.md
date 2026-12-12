@@ -68,6 +68,40 @@ Passe den Skriptpfad an, wenn du den Helfer aus dem Desktop-Installer verwendest
 - **Dateien** verwaltet importierte Kopien, nicht beliebige Dateien auf dem Gerät. Dateien (bis 12 MiB pro Datei) und Ordner können importiert werden. Umbenennen und Verschieben ändern nur den Archivpfad. Die **Code-Ansicht** zeigt importierte Dateien und Codeblöcke schreibgeschützt an.
 - Unter **Einstellungen → Speicher** findest du den Datenordner. Für ein Komplett-Backup beende Kontext und kopiere `workspace.sqlite` (einschließlich gegebenenfalls vorhandener `-wal`/`-shm`-Dateien). Die Datenbank ist nicht separat verschlüsselt. Beim Löschen eines Projekts bleiben zugehörige Chats, Dateien und Aufgaben ohne Projektzuordnung erhalten. Die Assistenten-Unterhaltung wird nicht in SQLite gespeichert.
 
+## Design und Styles
+
+Die Oberfläche ist handgeschriebenes CSS in `src/styles.css` und `src/views/archive-agent.css`. Beide Dateien sind jetzt **formatiert und mit Design-Tokens** versehen. Vorher lagen sie minifiziert vor (bis zu 2.933 Zeichen pro Zeile) und nutzten 358 Farben weitgehend als harte Hex-Werte.
+
+### Was die Tokens leisten
+
+Jede Farbe steht als `var(--token)` im CSS. Die Tokens liegen oben in `styles.css` zwischen den Markierungen `/* === Design-Tokens === */` und `/* === Ende Design-Tokens === */`, gruppiert in drei Stufen:
+
+| Stufe | Beispiel | Bedeutung |
+| --- | --- | --- |
+| **core** | `--text`, `--border`, `--surface` | Die 16 bestehenden Tokens. Sie tragen die Oberfläche und werden am häufigsten genutzt (`--muted` und `--dim` je 22×). Ein Theme-Wechsel setzt hier an. |
+| **semantik** | `--white`, `--shadow-deep`, `--scrim`, `--project-violet` | Farben mit erkennbarer Bedeutung: Weiß, Schatten, Schleier, Projektfarben. |
+| **roh** | `--slate-84`, `--violet-07` | Alle übrigen Farben, nach Familie gruppiert und **nach Helligkeit sortiert** (dunkel → hell). `--slate-05` ist also dunkler als `--slate-40`. |
+
+**Ehrlicher Befund:** Von 358 Farben werden **337 genau einmal** verwendet. Es gibt faktisch keine Palette, sondern 108 unterscheidbare Helligkeitsstufen. Die Roh-Tokens geben jeder Farbe einen stabilen Namen, aber sie sind ein **Vorrat**, keine fertige Palette. Der nächste sinnvolle Schritt wäre, die Regeln auf wenige Stufen zusammenzuziehen — das ändert die Optik und will bewusst entschieden sein.
+
+### Werkzeuge
+
+```sh
+node scripts/css-tokens.mjs            # Vorschau: was würde umgestellt?
+node scripts/css-tokens.mjs --write    # anwenden (legt .bak an)
+node scripts/verify-tokens.mjs         # prüft Verlustfreiheit
+```
+
+- **`css-tokens.mjs`** liest die Tokens aus `scripts/design-tokens.mjs`, ersetzt harte Farben durch `var()` und formatiert das CSS. Die Quelle ist immer die Originaldatei, ein zweiter Lauf ist deshalb gefahrlos.
+- **`verify-tokens.mjs`** löst alle `var()` wieder auf und vergleicht **jede** CSS-Deklaration mit dem Original. Nur wenn 1.914 + 299 Deklarationen exakt übereinstimmen, gilt die Umstellung als verlustfrei. So fällt jede Farbverschiebung ohne Browser auf.
+- **`scripts/design-tokens.mjs`** ist die einzige Stelle für neue benannte Tokens. Core und Semantik dort pflegen, nicht im CSS.
+
+Das Skript schützt bewusst drei Fälle: `mask-image` (Alpha wirkt als Maske, nicht als Farbe), `#0008`/`#0005` (nur Maskenwerte) und Kurzformen wie `#fff`, die sonst mit vierstelligen Werten kollidieren. Wertet man diese falsch aus, verfärbt sich die Oberfläche — der Verifikationslauf hat genau solche Fehler gefunden.
+
+### Grenzen
+
+Das Design ist **nicht** über den `design/`-Ordner an die App gekoppelt. Dort liegen Prototypen für das Canvas-Werkzeug; `src/`, `server/`, `desktop/` und `vite.config.js` referenzieren den Ordner nirgends. Ein dort entworfenes Layout muss von Hand in Komponenten und CSS übertragen werden.
+
 ## Pakete bauen
 
 | Ziel | Befehl | Ausgabe |

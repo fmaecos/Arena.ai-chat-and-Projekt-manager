@@ -21,7 +21,9 @@
     "package:linux": "npm run build && electron-builder --linux AppImage",
     "package:windows": "npm run build && electron-builder --win nsis",
     "extension:zip": "node scripts/package-extension.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "tokens": "node scripts/css-tokens.mjs",
+    "tokens:verify": "node scripts/verify-tokens.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.0",
