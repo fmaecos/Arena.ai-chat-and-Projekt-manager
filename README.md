@@ -68,6 +68,80 @@ Passe den Skriptpfad an, wenn du den Helfer aus dem Desktop-Installer verwendest
 - **Dateien** verwaltet importierte Kopien, nicht beliebige Dateien auf dem Gerät. Dateien (bis 12 MiB pro Datei) und Ordner können importiert werden. Umbenennen und Verschieben ändern nur den Archivpfad. Die **Code-Ansicht** zeigt importierte Dateien und Codeblöcke schreibgeschützt an.
 - Unter **Einstellungen → Speicher** findest du den Datenordner. Für ein Komplett-Backup beende Kontext und kopiere `workspace.sqlite` (einschließlich gegebenenfalls vorhandener `-wal`/`-shm`-Dateien). Die Datenbank ist nicht separat verschlüsselt. Beim Löschen eines Projekts bleiben zugehörige Chats, Dateien und Aufgaben ohne Projektzuordnung erhalten. Die Assistenten-Unterhaltung wird nicht in SQLite gespeichert.
 
+## Design und Styles
+
+Die Oberfläche ist handgeschriebenes CSS in `src/styles.css` und `src/views/archive-agent.css`. Beide Dateien sind jetzt **formatiert und mit Design-Tokens** versehen. Vorher lagen sie minifiziert vor (bis zu 2.933 Zeichen pro Zeile) und nutzten 358 Farben weitgehend als harte Hex-Werte.
+
+### Was die Tokens leisten
+
+Jede Farbe steht als `var(--token)` im CSS. Die Tokens liegen oben in `styles.css` zwischen den Markierungen `/* === Design-Tokens === */` und `/* === Ende Design-Tokens === */`, gruppiert in drei Stufen:
+
+| Stufe | Beispiel | Bedeutung |
+| --- | --- | --- |
+| **core** | `--text`, `--border`, `--surface` | Die 16 bestehenden Tokens. Sie tragen die Oberfläche und werden am häufigsten genutzt (`--muted` und `--dim` je 22×). Ein Theme-Wechsel setzt hier an. |
+| **semantik** | `--white`, `--shadow-deep`, `--scrim`, `--project-violet` | Farben mit erkennbarer Bedeutung: Weiß, Schatten, Schleier, Projektfarben. |
+| **roh** | `--slate-84`, `--violet-07` | Alle übrigen Farben, nach Familie gruppiert und **nach Helligkeit sortiert** (dunkel → hell). `--slate-05` ist also dunkler als `--slate-40`. |
+
+**Ehrlicher Befund:** Von 358 Farben werden **337 genau einmal** verwendet. Es gibt faktisch keine Palette, sondern 108 unterscheidbare Helligkeitsstufen. Die Roh-Tokens geben jeder Farbe einen stabilen Namen, aber sie sind ein **Vorrat**, keine fertige Palette.
+
+### Farben zusammengelegt
+
+Am 2026-12-11 wurden die Rohfarben auf **Schwelle ΔE 2** zusammengezogen: **337 → 193** sichtbare Farben, 43 % weniger. ΔE ist der Farbabstand im CIE-Lab-Raum; unter 2 liegt er unter der Wahrnehmungsschwelle.
+
+| Kennzahl | Wert |
+| --- | --- |
+| Tokens im Block | 356 (unverändert) |
+| davon verschoben | 144 (alle als `var()`-Alias) |
+| sichtbare Farben | 337 → **193** |
+| größte Abweichung | **ΔE 2,00** |
+| CORE und Semantik | unangetastet |
+
+Zusammengelegte Tokens zeigen jetzt per `var()` auf den Anker ihrer Gruppe, statt eine eigene Farbe zu tragen. Der Anker ist immer die **meistgenutzte** Farbe der Gruppe — so bleibt die häufigste Erscheinung exakt bei ihrem alten Wert. Beispiel:
+
+```css
+--slate-117:#423853;          /* Anker, häufigste Farbe der Gruppe */
+--slate-119:var(--slate-117); /* zeigt darauf, eigener Hex entfällt    */
+```
+
+Beide CSS-Dateien teilen **denselben Token-Block** — das ist getestet (`tests/palette.test.mjs`).
+
+### Werkzeuge
+
+```sh
+npm run tokens          # Vorschau: was würde umgestellt? Schreibt nichts.
+npm run tokens -- --write   # anwenden (legt .bak an)
+npm run tokens:verify   # prüft, dass jede Deklaration denselben Wert behält
+```
+
+- **`css-tokens.mjs`** liest die Tokens aus `scripts/design-tokens.mjs`, ersetzt harte Farben durch `var()` und formatiert das CSS. Die Quelle ist immer die Originaldatei, ein zweiter Lauf ist deshalb gefahrlos.
+- **`verify-tokens.mjs`** löst alle `var()` wieder auf und vergleicht **jede** CSS-Deklaration mit dem Original. Nur wenn 1.914 + 299 Deklarationen exakt übereinstimmen, gilt die Umstellung als verlustfrei. So fällt jede Farbverschiebung ohne Browser auf.
+- **`scripts/design-tokens.mjs`** ist die einzige Stelle für neue benannte Tokens. Core und Semantik dort pflegen, nicht im CSS.
+
+### Farben zusammenlegen
+
+```sh
+npm run palette                        # Vorschau: Vorschau, schreibt nichts
+npm run palette -- --threshold=3       # andere Schwelle testen
+npm run palette:write                  # anwenden (legt .bak an)
+npm run palette:verify                 # prüft die Zusammenlegung gegen .bak
+npm run palette:revert                 # aus .bak zurücknehmen
+```
+
+`palette-merge.mjs` clustert greedy: meistgenutzte Farbe wird Anker, jede weitere Farbe wandert in die nächste Gruppe, deren Anker höchstens ΔE `schwelle` entfernt liegt. **Gerechnet wird immer gegen den unveränderten Stand** (`.bak` falls vorhanden), sonst würde ein zweiter Lauf die gesetzten Aliase als „schon erledigt" lesen.
+
+`palette-verify.mjs` löst die `var()`-Ketten bis zum Hex auf und vergleicht **effektive Werte**, keine Rohtexte. Ein Alias zählt also als gleich, wenn am Ende dieselbe Farbe herauskommt. Zusätzlich prüft es, dass CORE und Semantik-Tokens sich nicht bewegt haben.
+
+Zwei Dinge, die leicht übersehen werden:
+
+- **Alpha-Werte** (8-stelliger Hex, z. B. `#8658ed31`) werden nicht zusammengelegt. Dort entscheidet die Deckkraft mit, und ein LAB-Abstand über den RGB-Anteil allein wäre irreführend.
+- **Kurzformen** wie `#fff2` bleiben stehen. Das ist gültiges CSS und wird im Browser korrekt aufgelöst. Wer sie mit expansiert, muss auf die Länge achten: `#fff` hat 4 Zeichen, `#fff2` hat 5 — `#fff2` ist *nicht* eine Maske.
+
+Das Skript schützt bewusst drei Fälle: `mask-image` (Alpha wirkt als Maske, nicht als Farbe), `#0008`/`#0005` (nur Maskenwerte) und Kurzformen wie `#fff`, die sonst mit vierstelligen Werten kollidieren. Wertet man diese falsch aus, verfärbt sich die Oberfläche — der Verifikationslauf hat genau solche Fehler gefunden.
+
+### Grenzen
+
+Das Design ist **nicht** über den `design/`-Ordner an die App gekoppelt. Dort liegen Prototypen für das Canvas-Werkzeug; `src/`, `server/`, `desktop/` und `vite.config.js` referenzieren den Ordner nirgends. Ein dort entworfenes Layout muss von Hand in Komponenten und CSS übertragen werden.
+
 ## Pakete bauen
 
 | Ziel | Befehl | Ausgabe |
@@ -91,3 +165,17 @@ Im Desktop findest du unter **Einstellungen → Speicher** den Bereich **Updates
 - `desktop/` und `src/`: Electron und React, inklusive Datei- und Projektexport. Die Desktop-Weboberfläche zeigt den Archivlauf; die Freigabe echter Chat-Ziele findet im Chrome-Seitenbereich statt.
 
 `npm test` prüft unter anderem Tab-/Origin-Bindung, Planänderungen und Freigaben, einen simulierten 40-Chat-Lauf mit Fortsetzung, Antwortspuren und Aufnahmeversionen, DOM-Extraktion, Kopplung, Suche und Exporte. `npm run build` baut die Oberfläche. Ein Testlauf gegen ein echtes angemeldetes Chat-Konto, ein lokales Modell und Mikrofon ist für die konkrete Website und das Zielsystem zusätzlich sinnvoll.
+
+### Wenn der Dev-Server sofort wieder stoppt
+
+`npm run dev` startet über `scripts/dev-server.mjs`, nicht direkt über Vite. Der Grund ist ein Fehlerbild, das leicht als „die App ist kaputt“ missverstanden wird:
+
+1. `npm run dev` beendet beim Stoppen nur die eigene Shell. Der bereits gestartete `vite`-Prozess kann als **Waise weiterlaufen** und Port 5173 halten.
+2. Der nächste Start findet den Port belegt. Vite bricht mit `EADDRINUSE: Port 5173 is already in use` ab.
+3. `strictPort` ist absichtlich gesetzt, damit Vite nicht still auf 5174 ausweicht. Sonst zeigt eine feste Preview-Adresse auf einen Port, unter dem nichts läuft, und das Ganze sieht wie ein Absturz der Anwendung aus.
+
+`scripts/dev-server.mjs` prüft den Port deshalb **vor** dem Start. Hält ihn ein verwaister Vite-Prozess, beendet das Skript ihn (`SIGTERM`, notfalls `SIGKILL`) und startet danach normal. Ein fremdes Programm auf dem Port wird nie angefasst; das Skript bricht dann mit einer klaren Meldung ab. Signale werden an das Kind durchgereicht, damit beim Beenden keine neue Waise entsteht.
+
+Wenn der Start trotzdem scheitert, hilft die Meldung: Sie nennt die PID, die den Port hält (`ss -ltnp 'sport = :5173'` zeigt sie ebenfalls). In Containern und Preview-Umgebungen zusätzlich prüfen, ob der Proxy-Host in `server.allowedHosts` steht. Fehlt er, antwortet Vite mit `403 Blocked request. This host ... is not allowed`, während der Prozess selbst gesund weiterläuft.
+
+Für den Desktop-Betrieb gilt dieselbe Falle: Ein alter `Kontext`-Prozess hält ebenfalls Port 17654. Die App meldet das beim Start ausdrücklich, statt still zu scheitern.

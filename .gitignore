@@ -7,3 +7,6 @@ release/
 __pycache__/
 .venv/
 .env*
+
+# Sicherungen der Farb-Zusammenlegung (Rueckweg ueber die Git-Historie)
+*.css.bak

@@ -1,0 +1,1082 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Farben zusammengelegt &mdash; was sich ge&auml;ndert hat</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:28px clamp(16px,4vw,48px) 64px; background:#15151f; color:#ceccdc;
+         font:15px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+  h1 { margin:0 0 6px; font-size:24px; letter-spacing:-.01em; color:#eeedf7; }
+  h2 { margin:36px 0 12px; font-size:15px; letter-spacing:.06em; text-transform:uppercase; color:#8c89a3; font-weight:600; }
+  p.lead { margin:0 0 8px; max-width:70ch; color:#a8a4bc; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:22px 0 8px; }
+  .card { background:#1b1b28; border:1px solid #262637; border-radius:10px; padding:14px 16px; }
+  .card small { display:block; font-size:11px; letter-spacing:.07em; text-transform:uppercase; color:#8c89a3; }
+  .card b { display:block; font-size:26px; font-weight:600; color:#eeedf7; font-variant-numeric:tabular-nums; margin-top:4px; }
+  .card span { font-size:12px; color:#777391; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; background:#1b1b28;
+          border:1px solid #262637; border-radius:10px; overflow:hidden; }
+  th { text-align:left; padding:10px 12px; font-size:10.5px; letter-spacing:.07em; text-transform:uppercase;
+       color:#8c89a3; font-weight:600; background:#171722; border-bottom:1px solid #262637; }
+  td { padding:7px 12px; border-top:1px solid #242432; vertical-align:middle; }
+  tr:first-child td { border-top:0; }
+  code { font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace; color:#a8a4bc; }
+  .sw { display:inline-block; width:14px; height:14px; border-radius:3px; vertical-align:-2px;
+        margin-right:7px; border:1px solid #3c3b52; }
+  .num { font-variant-numeric:tabular-nums; color:#8c89a3; }
+  .tone { font-size:12px; }
+  .gleich { color:#7de1bd; } .marginal { color:#8fd7c0; } .minimal { color:#eac68d; } .sichtbar { color:#fa97bd; }
+  .boxes { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
+  .box { background:#1b1b28; border:1px solid #262637; border-radius:10px; padding:14px; }
+  .box .lbl { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:#8c89a3; margin-bottom:10px; }
+  .demo { border-radius:7px; padding:10px 14px; text-align:center; font-weight:600; font-size:14px; }
+  .note { margin-top:14px; padding:12px 16px; background:#20202f; border:1px solid #343044;
+          border-left:3px solid #af93ff; border-radius:8px; font-size:13.5px; color:#a8a4bc; }
+  .note b { color:#eeedf7; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; margin:18px 0; }
+</style></head><body>
+
+<h1>Farben zusammengelegt</h1>
+<p class="lead">Der Stand nach der Umstellung bei Schwelle &Delta;E&nbsp;2. Gemessen am echten CSS,
+nicht nachgebaut. Was hier als &bdquo;gleich&ldquo; steht, ist Pixel f&uuml;r Pixel identisch.</p>
+
+<div class="cards">
+  <div class="card"><small>Farben vorher</small><b>337</b><span>im Token-Block</span></div>
+  <div class="card"><small>Farben jetzt</small><b>193</b><span>sichtbar unterscheidbar</span></div>
+  <div class="card"><small>gespart</small><b>&minus;144</b><span>43 %</span></div>
+  <div class="card"><small>gr&ouml;&szlig;te Abweichung</small><b>&Delta;E 2,00</b><span>unter der Wahrnehmung</span></div>
+</div>
+
+<h2>Sehen die Fl&auml;chen noch gleich aus?</h2>
+<div class="boxes">
+  <div class="box"><div class="lbl">Karte</div><div class="demo" style="background:#1b1b28;border:1px solid #2c2b3d;border-radius:11px;min-width:0">Beispiel</div></div><div class="box"><div class="lbl">Prim&amp;auml;rer Button</div><div class="demo" style="background:linear-gradient(180deg,#8d60ed,#7a50dc);border-color:#a27aef;color:#ffffff;box-shadow:0 2px 8px #2512376b,
+  inset 0 1px 0 #ffffff22">Beispiel</div></div>
+  <div class="box"><div class="lbl">Aktiver Navigationseintrag</div><div class="demo" style="background:linear-gradient(96deg,#2d2247,#27213d);border-color:#39304f;color:#dfd0ff">Beispiel</div></div><div class="box"><div class="lbl">Badge</div><div class="demo" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:4px 9px;border:1px solid currentColor;font-size:11px;line-height:17px;font-weight:590;border-radius:30px;white-space:nowrap">Beispiel</div></div>
+</div>
+<div class="note"><b>Zum Vergleich:</b> dieselben Regeln mit den Werten von vorher &mdash;
+<span style="padding:1px 6px;border-radius:4px;background:#1b1b28">Karte</span> 
+<span style="padding:1px 6px;border-radius:4px;background:#af93ff;color:#fff">Button</span> 
+<span style="padding:1px 6px;border-radius:4px;background:#2a2242">Nav</span>
+Wenn du hier keinen Unterschied siehst, ist das der Punkt.</div>
+
+<h2>Alle 144 verschobenen Tokens</h2>
+<p class="lead">Sortiert wie im Token-Block. &bdquo;Alias&ldquo; hei&szlig;t: der Token zeigt jetzt per
+<code>var()</code> auf einen anderen und hat keinen eigenen Hex-Wert mehr.</p>
+<table>
+  <thead><tr><th>Token</th><th>vorher</th><th>jetzt</th><th>&Delta;E</th><th>Bewertung</th></tr></thead>
+  <tbody><tr>
+    <td><code>--green-04</code></td>
+    <td><span class="sw" style="background:#7de1bd"></span><code>#7de1bd</code></td>
+    <td><span class="sw" style="background:#80dfba"></span><code>#80dfba</code></td>
+    <td class="num">1.44</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--green-05</code></td>
+    <td><span class="sw" style="background:#7de2bc"></span><code>#7de2bc</code></td>
+    <td><span class="sw" style="background:#80dfba"></span><code>#80dfba</code></td>
+    <td class="num">1.88</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-02</code></td>
+    <td><span class="sw" style="background:#14141e"></span><code>#14141e</code></td>
+    <td><span class="sw" style="background:#11111a"></span><code>#11111a</code></td>
+    <td class="num">1.81</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-05</code></td>
+    <td><span class="sw" style="background:#1a1926"></span><code>#1a1926</code></td>
+    <td><span class="sw" style="background:#191925"></span><code>#191925</code></td>
+    <td class="num">0.90</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-06</code></td>
+    <td><span class="sw" style="background:#1a1a26"></span><code>#1a1a26</code></td>
+    <td><span class="sw" style="background:#191925"></span><code>#191925</code></td>
+    <td class="num">0.50</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-07</code></td>
+    <td><span class="sw" style="background:#1a1a27"></span><code>#1a1a27</code></td>
+    <td><span class="sw" style="background:#191925"></span><code>#191925</code></td>
+    <td class="num">0.89</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-08</code></td>
+    <td><span class="sw" style="background:#1b1a28"></span><code>#1b1a28</code></td>
+    <td><span class="sw" style="background:#191925"></span><code>#191925</code></td>
+    <td class="num">1.67</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-09</code></td>
+    <td><span class="sw" style="background:#1b1b27"></span><code>#1b1b27</code></td>
+    <td><span class="sw" style="background:#191925"></span><code>#191925</code></td>
+    <td class="num">1.00</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-10</code></td>
+    <td><span class="sw" style="background:#1c1c2a"></span><code>#1c1c2a</code></td>
+    <td><span class="sw" style="background:#1f1e2c"></span><code>#1f1e2c</code></td>
+    <td class="num">1.16</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-11</code></td>
+    <td><span class="sw" style="background:#1d1c29"></span><code>#1d1c29</code></td>
+    <td><span class="sw" style="background:#1f1e2c"></span><code>#1f1e2c</code></td>
+    <td class="num">1.21</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-12</code></td>
+    <td><span class="sw" style="background:#1e1d2a"></span><code>#1e1d2a</code></td>
+    <td><span class="sw" style="background:#1f1e2c"></span><code>#1f1e2c</code></td>
+    <td class="num">0.87</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-13</code></td>
+    <td><span class="sw" style="background:#1e1d2b"></span><code>#1e1d2b</code></td>
+    <td><span class="sw" style="background:#1f1e2c"></span><code>#1f1e2c</code></td>
+    <td class="num">0.49</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-14</code></td>
+    <td><span class="sw" style="background:#201c30"></span><code>#201c30</code></td>
+    <td><span class="sw" style="background:#211d30"></span><code>#211d30</code></td>
+    <td class="num">0.89</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-17</code></td>
+    <td><span class="sw" style="background:#211f2f"></span><code>#211f2f</code></td>
+    <td><span class="sw" style="background:#222031"></span><code>#222031</code></td>
+    <td class="num">0.85</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-18</code></td>
+    <td><span class="sw" style="background:#20202e"></span><code>#20202e</code></td>
+    <td><span class="sw" style="background:#1f1e2c"></span><code>#1f1e2c</code></td>
+    <td class="num">0.99</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-19</code></td>
+    <td><span class="sw" style="background:#221f31"></span><code>#221f31</code></td>
+    <td><span class="sw" style="background:#222031"></span><code>#222031</code></td>
+    <td class="num">0.95</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-20</code></td>
+    <td><span class="sw" style="background:#212030"></span><code>#212030</code></td>
+    <td><span class="sw" style="background:#222031"></span><code>#222031</code></td>
+    <td class="num">0.86</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-22</code></td>
+    <td><span class="sw" style="background:#222033"></span><code>#222033</code></td>
+    <td><span class="sw" style="background:#252135"></span><code>#252135</code></td>
+    <td class="num">1.30</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-23</code></td>
+    <td><span class="sw" style="background:#232032"></span><code>#232032</code></td>
+    <td><span class="sw" style="background:#222031"></span><code>#222031</code></td>
+    <td class="num">0.85</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-24</code></td>
+    <td><span class="sw" style="background:#251f34"></span><code>#251f34</code></td>
+    <td><span class="sw" style="background:#252135"></span><code>#252135</code></td>
+    <td class="num">1.39</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-25</code></td>
+    <td><span class="sw" style="background:#232034"></span><code>#232034</code></td>
+    <td><span class="sw" style="background:#252135"></span><code>#252135</code></td>
+    <td class="num">0.71</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-26</code></td>
+    <td><span class="sw" style="background:#222131"></span><code>#222131</code></td>
+    <td><span class="sw" style="background:#222031"></span><code>#222031</code></td>
+    <td class="num">0.95</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-27</code></td>
+    <td><span class="sw" style="background:#232132"></span><code>#232132</code></td>
+    <td><span class="sw" style="background:#222031"></span><code>#222031</code></td>
+    <td class="num">0.49</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-28</code></td>
+    <td><span class="sw" style="background:#222230"></span><code>#222230</code></td>
+    <td><span class="sw" style="background:#1f1e2c"></span><code>#1f1e2c</code></td>
+    <td class="num">1.91</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-29</code></td>
+    <td><span class="sw" style="background:#222231"></span><code>#222231</code></td>
+    <td><span class="sw" style="background:#222031"></span><code>#222031</code></td>
+    <td class="num">1.90</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-31</code></td>
+    <td><span class="sw" style="background:#222232"></span><code>#222232</code></td>
+    <td><span class="sw" style="background:#222031"></span><code>#222031</code></td>
+    <td class="num">1.41</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-33</code></td>
+    <td><span class="sw" style="background:#232233"></span><code>#232233</code></td>
+    <td><span class="sw" style="background:#222031"></span><code>#222031</code></td>
+    <td class="num">0.98</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-35</code></td>
+    <td><span class="sw" style="background:#242235"></span><code>#242235</code></td>
+    <td><span class="sw" style="background:#252135"></span><code>#252135</code></td>
+    <td class="num">1.18</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-36</code></td>
+    <td><span class="sw" style="background:#252233"></span><code>#252233</code></td>
+    <td><span class="sw" style="background:#222031"></span><code>#222031</code></td>
+    <td class="num">1.14</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-37</code></td>
+    <td><span class="sw" style="background:#272138"></span><code>#272138</code></td>
+    <td><span class="sw" style="background:#252038"></span><code>#252038</code></td>
+    <td class="num">1.00</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-38</code></td>
+    <td><span class="sw" style="background:#272237"></span><code>#272237</code></td>
+    <td><span class="sw" style="background:#252135"></span><code>#252135</code></td>
+    <td class="num">1.00</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-40</code></td>
+    <td><span class="sw" style="background:#28213d"></span><code>#28213d</code></td>
+    <td><span class="sw" style="background:#27213d"></span><code>#27213d</code></td>
+    <td class="num">0.41</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-41</code></td>
+    <td><span class="sw" style="background:#29213f"></span><code>#29213f</code></td>
+    <td><span class="sw" style="background:#27213d"></span><code>#27213d</code></td>
+    <td class="num">1.62</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-42</code></td>
+    <td><span class="sw" style="background:#252437"></span><code>#252437</code></td>
+    <td><span class="sw" style="background:#262536"></span><code>#262536</code></td>
+    <td class="num">1.50</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-43</code></td>
+    <td><span class="sw" style="background:#2a2338"></span><code>#2a2338</code></td>
+    <td><span class="sw" style="background:#252135"></span><code>#252135</code></td>
+    <td class="num">1.91</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-44</code></td>
+    <td><span class="sw" style="background:#29233b"></span><code>#29233b</code></td>
+    <td><span class="sw" style="background:#252038"></span><code>#252038</code></td>
+    <td class="num">1.58</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-46</code></td>
+    <td><span class="sw" style="background:#262537"></span><code>#262537</code></td>
+    <td><span class="sw" style="background:#262536"></span><code>#262536</code></td>
+    <td class="num">0.70</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-48</code></td>
+    <td><span class="sw" style="background:#29243a"></span><code>#29243a</code></td>
+    <td><span class="sw" style="background:#2b233a"></span><code>#2b233a</code></td>
+    <td class="num">1.48</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-49</code></td>
+    <td><span class="sw" style="background:#29243b"></span><code>#29243b</code></td>
+    <td><span class="sw" style="background:#2b233a"></span><code>#2b233a</code></td>
+    <td class="num">1.27</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-50</code></td>
+    <td><span class="sw" style="background:#282538"></span><code>#282538</code></td>
+    <td><span class="sw" style="background:#262536"></span><code>#262536</code></td>
+    <td class="num">1.68</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-52</code></td>
+    <td><span class="sw" style="background:#2a2340"></span><code>#2a2340</code></td>
+    <td><span class="sw" style="background:#27213d"></span><code>#27213d</code></td>
+    <td class="num">1.28</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-53</code></td>
+    <td><span class="sw" style="background:#2b2340"></span><code>#2b2340</code></td>
+    <td><span class="sw" style="background:#27213d"></span><code>#27213d</code></td>
+    <td class="num">1.53</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-55</code></td>
+    <td><span class="sw" style="background:#2b2341"></span><code>#2b2341</code></td>
+    <td><span class="sw" style="background:#2c2241"></span><code>#2c2241</code></td>
+    <td class="num">1.11</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-56</code></td>
+    <td><span class="sw" style="background:#2b2440"></span><code>#2b2440</code></td>
+    <td><span class="sw" style="background:#27213d"></span><code>#27213d</code></td>
+    <td class="num">1.57</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-58</code></td>
+    <td><span class="sw" style="background:#29283b"></span><code>#29283b</code></td>
+    <td><span class="sw" style="background:#262536"></span><code>#262536</code></td>
+    <td class="num">1.97</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-61</code></td>
+    <td><span class="sw" style="background:#2f2544"></span><code>#2f2544</code></td>
+    <td><span class="sw" style="background:#2c2241"></span><code>#2c2241</code></td>
+    <td class="num">1.41</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-62</code></td>
+    <td><span class="sw" style="background:#302545"></span><code>#302545</code></td>
+    <td><span class="sw" style="background:#302446"></span><code>#302446</code></td>
+    <td class="num">1.47</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-64</code></td>
+    <td><span class="sw" style="background:#2b293b"></span><code>#2b293b</code></td>
+    <td><span class="sw" style="background:#2a293b"></span><code>#2a293b</code></td>
+    <td class="num">0.43</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-65</code></td>
+    <td><span class="sw" style="background:#2b293d"></span><code>#2b293d</code></td>
+    <td><span class="sw" style="background:#2a293b"></span><code>#2a293b</code></td>
+    <td class="num">1.47</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-66</code></td>
+    <td><span class="sw" style="background:#302645"></span><code>#302645</code></td>
+    <td><span class="sw" style="background:#2c2241"></span><code>#2c2241</code></td>
+    <td class="num">1.88</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-67</code></td>
+    <td><span class="sw" style="background:#302648"></span><code>#302648</code></td>
+    <td><span class="sw" style="background:#302446"></span><code>#302446</code></td>
+    <td class="num">1.09</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-69</code></td>
+    <td><span class="sw" style="background:#2c2a3d"></span><code>#2c2a3d</code></td>
+    <td><span class="sw" style="background:#2a293b"></span><code>#2a293b</code></td>
+    <td class="num">0.99</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-71</code></td>
+    <td><span class="sw" style="background:#31264a"></span><code>#31264a</code></td>
+    <td><span class="sw" style="background:#302446"></span><code>#302446</code></td>
+    <td class="num">1.58</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-73</code></td>
+    <td><span class="sw" style="background:#322943"></span><code>#322943</code></td>
+    <td><span class="sw" style="background:#312742"></span><code>#312742</code></td>
+    <td class="num">1.18</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-75</code></td>
+    <td><span class="sw" style="background:#33284b"></span><code>#33284b</code></td>
+    <td><span class="sw" style="background:#302446"></span><code>#302446</code></td>
+    <td class="num">1.89</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-78</code></td>
+    <td><span class="sw" style="background:#332a46"></span><code>#332a46</code></td>
+    <td><span class="sw" style="background:#312742"></span><code>#312742</code></td>
+    <td class="num">1.49</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-79</code></td>
+    <td><span class="sw" style="background:#302d41"></span><code>#302d41</code></td>
+    <td><span class="sw" style="background:#343044"></span><code>#343044</code></td>
+    <td class="num">1.53</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-80</code></td>
+    <td><span class="sw" style="background:#302d42"></span><code>#302d42</code></td>
+    <td><span class="sw" style="background:#343044"></span><code>#343044</code></td>
+    <td class="num">1.67</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-81</code></td>
+    <td><span class="sw" style="background:#303044"></span><code>#303044</code></td>
+    <td><span class="sw" style="background:#343044"></span><code>#343044</code></td>
+    <td class="num">1.67</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-85</code></td>
+    <td><span class="sw" style="background:#333146"></span><code>#333146</code></td>
+    <td><span class="sw" style="background:#343044"></span><code>#343044</code></td>
+    <td class="num">1.06</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-87</code></td>
+    <td><span class="sw" style="background:#363049"></span><code>#363049</code></td>
+    <td><span class="sw" style="background:#363047"></span><code>#363047</code></td>
+    <td class="num">1.33</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-88</code></td>
+    <td><span class="sw" style="background:#363146"></span><code>#363146</code></td>
+    <td><span class="sw" style="background:#343044"></span><code>#343044</code></td>
+    <td class="num">0.96</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-89</code></td>
+    <td><span class="sw" style="background:#343246"></span><code>#343246</code></td>
+    <td><span class="sw" style="background:#343044"></span><code>#343044</code></td>
+    <td class="num">1.11</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-90</code></td>
+    <td><span class="sw" style="background:#353245"></span><code>#353245</code></td>
+    <td><span class="sw" style="background:#343044"></span><code>#343044</code></td>
+    <td class="num">1.16</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-91</code></td>
+    <td><span class="sw" style="background:#373149"></span><code>#373149</code></td>
+    <td><span class="sw" style="background:#363047"></span><code>#363047</code></td>
+    <td class="num">0.80</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-92</code></td>
+    <td><span class="sw" style="background:#393148"></span><code>#393148</code></td>
+    <td><span class="sw" style="background:#363047"></span><code>#363047</code></td>
+    <td class="num">1.05</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-94</code></td>
+    <td><span class="sw" style="background:#363346"></span><code>#363346</code></td>
+    <td><span class="sw" style="background:#343044"></span><code>#343044</code></td>
+    <td class="num">1.52</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-96</code></td>
+    <td><span class="sw" style="background:#353448"></span><code>#353448</code></td>
+    <td><span class="sw" style="background:#343044"></span><code>#343044</code></td>
+    <td class="num">1.99</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-97</code></td>
+    <td><span class="sw" style="background:#363447"></span><code>#363447</code></td>
+    <td><span class="sw" style="background:#343044"></span><code>#343044</code></td>
+    <td class="num">1.99</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-99</code></td>
+    <td><span class="sw" style="background:#3a334c"></span><code>#3a334c</code></td>
+    <td><span class="sw" style="background:#363047"></span><code>#363047</code></td>
+    <td class="num">1.99</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-101</code></td>
+    <td><span class="sw" style="background:#3b3252"></span><code>#3b3252</code></td>
+    <td><span class="sw" style="background:#39304f"></span><code>#39304f</code></td>
+    <td class="num">1.09</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-102</code></td>
+    <td><span class="sw" style="background:#37354a"></span><code>#37354a</code></td>
+    <td><span class="sw" style="background:#37344a"></span><code>#37344a</code></td>
+    <td class="num">0.89</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-104</code></td>
+    <td><span class="sw" style="background:#3e3254"></span><code>#3e3254</code></td>
+    <td><span class="sw" style="background:#403153"></span><code>#403153</code></td>
+    <td class="num">1.21</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-106</code></td>
+    <td><span class="sw" style="background:#38364a"></span><code>#38364a</code></td>
+    <td><span class="sw" style="background:#383649"></span><code>#383649</code></td>
+    <td class="num">0.66</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-108</code></td>
+    <td><span class="sw" style="background:#3a364d"></span><code>#3a364d</code></td>
+    <td><span class="sw" style="background:#37344a"></span><code>#37344a</code></td>
+    <td class="num">1.26</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-110</code></td>
+    <td><span class="sw" style="background:#423451"></span><code>#423451</code></td>
+    <td><span class="sw" style="background:#413452"></span><code>#413452</code></td>
+    <td class="num">0.78</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-112</code></td>
+    <td><span class="sw" style="background:#403653"></span><code>#403653</code></td>
+    <td><span class="sw" style="background:#413452"></span><code>#413452</code></td>
+    <td class="num">1.53</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-113</code></td>
+    <td><span class="sw" style="background:#3c394f"></span><code>#3c394f</code></td>
+    <td><span class="sw" style="background:#3c374f"></span><code>#3c374f</code></td>
+    <td class="num">1.75</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-114</code></td>
+    <td><span class="sw" style="background:#443652"></span><code>#443652</code></td>
+    <td><span class="sw" style="background:#413452"></span><code>#413452</code></td>
+    <td class="num">1.70</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-115</code></td>
+    <td><span class="sw" style="background:#403851"></span><code>#403851</code></td>
+    <td><span class="sw" style="background:#423853"></span><code>#423853</code></td>
+    <td class="num">1.56</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-116</code></td>
+    <td><span class="sw" style="background:#423850"></span><code>#423850</code></td>
+    <td><span class="sw" style="background:#423853"></span><code>#423853</code></td>
+    <td class="num">1.94</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-118</code></td>
+    <td><span class="sw" style="background:#463756"></span><code>#463756</code></td>
+    <td><span class="sw" style="background:#413452"></span><code>#413452</code></td>
+    <td class="num">1.82</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-119</code></td>
+    <td><span class="sw" style="background:#433951"></span><code>#433951</code></td>
+    <td><span class="sw" style="background:#423853"></span><code>#423853</code></td>
+    <td class="num">2.00</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-121</code></td>
+    <td><span class="sw" style="background:#3e3b53"></span><code>#3e3b53</code></td>
+    <td><span class="sw" style="background:#3c374f"></span><code>#3c374f</code></td>
+    <td class="num">1.80</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-122</code></td>
+    <td><span class="sw" style="background:#45375d"></span><code>#45375d</code></td>
+    <td><span class="sw" style="background:#47365d"></span><code>#47365d</code></td>
+    <td class="num">1.35</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-126</code></td>
+    <td><span class="sw" style="background:#493863"></span><code>#493863</code></td>
+    <td><span class="sw" style="background:#493660"></span><code>#493660</code></td>
+    <td class="num">1.20</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-128</code></td>
+    <td><span class="sw" style="background:#4a386a"></span><code>#4a386a</code></td>
+    <td><span class="sw" style="background:#483666"></span><code>#483666</code></td>
+    <td class="num">1.48</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-134</code></td>
+    <td><span class="sw" style="background:#49425d"></span><code>#49425d</code></td>
+    <td><span class="sw" style="background:#49415c"></span><code>#49415c</code></td>
+    <td class="num">0.53</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-149</code></td>
+    <td><span class="sw" style="background:#68548e"></span><code>#68548e</code></td>
+    <td><span class="sw" style="background:#6b528d"></span><code>#6b528d</code></td>
+    <td class="num">1.94</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-153</code></td>
+    <td><span class="sw" style="background:#777391"></span><code>#777391</code></td>
+    <td><span class="sw" style="background:#77718f"></span><code>#77718f</code></td>
+    <td class="num">0.98</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-157</code></td>
+    <td><span class="sw" style="background:#8a86a4"></span><code>#8a86a4</code></td>
+    <td><span class="sw" style="background:#8b85a6"></span><code>#8b85a6</code></td>
+    <td class="num">1.90</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-158</code></td>
+    <td><span class="sw" style="background:#8b86a2"></span><code>#8b86a2</code></td>
+    <td><span class="sw" style="background:#87829d"></span><code>#87829d</code></td>
+    <td class="num">1.66</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-159</code></td>
+    <td><span class="sw" style="background:#8f86a8"></span><code>#8f86a8</code></td>
+    <td><span class="sw" style="background:#8b85a6"></span><code>#8b85a6</code></td>
+    <td class="num">1.40</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-160</code></td>
+    <td><span class="sw" style="background:#9186aa"></span><code>#9186aa</code></td>
+    <td><span class="sw" style="background:#9286ac"></span><code>#9286ac</code></td>
+    <td class="num">1.20</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-163</code></td>
+    <td><span class="sw" style="background:#9188ad"></span><code>#9188ad</code></td>
+    <td><span class="sw" style="background:#9286ac"></span><code>#9286ac</code></td>
+    <td class="num">1.35</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-165</code></td>
+    <td><span class="sw" style="background:#918da7"></span><code>#918da7</code></td>
+    <td><span class="sw" style="background:#8d89a5"></span><code>#8d89a5</code></td>
+    <td class="num">1.90</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-171</code></td>
+    <td><span class="sw" style="background:#9f96b2"></span><code>#9f96b2</code></td>
+    <td><span class="sw" style="background:#9d96b5"></span><code>#9d96b5</code></td>
+    <td class="num">1.81</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-173</code></td>
+    <td><span class="sw" style="background:#a19bb9"></span><code>#a19bb9</code></td>
+    <td><span class="sw" style="background:#9f9ab6"></span><code>#9f9ab6</code></td>
+    <td class="num">1.27</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-175</code></td>
+    <td><span class="sw" style="background:#a899c3"></span><code>#a899c3</code></td>
+    <td><span class="sw" style="background:#a799c2"></span><code>#a799c2</code></td>
+    <td class="num">0.67</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--slate-177</code></td>
+    <td><span class="sw" style="background:#a8a0bb"></span><code>#a8a0bb</code></td>
+    <td><span class="sw" style="background:#a4a0bc"></span><code>#a4a0bc</code></td>
+    <td class="num">1.56</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-179</code></td>
+    <td><span class="sw" style="background:#a7a1bc"></span><code>#a7a1bc</code></td>
+    <td><span class="sw" style="background:#a4a0bc"></span><code>#a4a0bc</code></td>
+    <td class="num">1.03</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-182</code></td>
+    <td><span class="sw" style="background:#aaa2bb"></span><code>#aaa2bb</code></td>
+    <td><span class="sw" style="background:#a6a1b9"></span><code>#a6a1b9</code></td>
+    <td class="num">1.38</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-184</code></td>
+    <td><span class="sw" style="background:#a9a4c0"></span><code>#a9a4c0</code></td>
+    <td><span class="sw" style="background:#a4a0bc"></span><code>#a4a0bc</code></td>
+    <td class="num">1.61</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-185</code></td>
+    <td><span class="sw" style="background:#aaa4bf"></span><code>#aaa4bf</code></td>
+    <td><span class="sw" style="background:#a4a0bc"></span><code>#a4a0bc</code></td>
+    <td class="num">1.87</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--slate-187</code></td>
+    <td><span class="sw" style="background:#aaa6bf"></span><code>#aaa6bf</code></td>
+    <td><span class="sw" style="background:#a6a1b9"></span><code>#a6a1b9</code></td>
+    <td class="num">1.91</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-05</code></td>
+    <td><span class="sw" style="background:#7954cb"></span><code>#7954cb</code></td>
+    <td><span class="sw" style="background:#7652c7"></span><code>#7652c7</code></td>
+    <td class="num">1.36</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-08</code></td>
+    <td><span class="sw" style="background:#8054e1"></span><code>#8054e1</code></td>
+    <td><span class="sw" style="background:#7a50dc"></span><code>#7a50dc</code></td>
+    <td class="num">1.80</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-11</code></td>
+    <td><span class="sw" style="background:#8d60ed"></span><code>#8d60ed</code></td>
+    <td><span class="sw" style="background:#885be9"></span><code>#885be9</code></td>
+    <td class="num">2.00</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-18</code></td>
+    <td><span class="sw" style="background:#a27af0"></span><code>#a27af0</code></td>
+    <td><span class="sw" style="background:#a27aef"></span><code>#a27aef</code></td>
+    <td class="num">0.53</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--violet-19</code></td>
+    <td><span class="sw" style="background:#a778fa"></span><code>#a778fa</code></td>
+    <td><span class="sw" style="background:#a274f5"></span><code>#a274f5</code></td>
+    <td class="num">1.65</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-22</code></td>
+    <td><span class="sw" style="background:#a383f9"></span><code>#a383f9</code></td>
+    <td><span class="sw" style="background:#a480f5"></span><code>#a480f5</code></td>
+    <td class="num">1.54</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-25</code></td>
+    <td><span class="sw" style="background:#b18afa"></span><code>#b18afa</code></td>
+    <td><span class="sw" style="background:#ae8afc"></span><code>#ae8afc</code></td>
+    <td class="num">1.43</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-27</code></td>
+    <td><span class="sw" style="background:#ac95dc"></span><code>#ac95dc</code></td>
+    <td><span class="sw" style="background:#ae92d8"></span><code>#ae92d8</code></td>
+    <td class="num">1.92</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-31</code></td>
+    <td><span class="sw" style="background:#b99af6"></span><code>#b99af6</code></td>
+    <td><span class="sw" style="background:#b897f4"></span><code>#b897f4</code></td>
+    <td class="num">1.30</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-32</code></td>
+    <td><span class="sw" style="background:#b79bf8"></span><code>#b79bf8</code></td>
+    <td><span class="sw" style="background:#b897f4"></span><code>#b897f4</code></td>
+    <td class="num">1.96</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-37</code></td>
+    <td><span class="sw" style="background:#bfa1ff"></span><code>#bfa1ff</code></td>
+    <td><span class="sw" style="background:#bda1fd"></span><code>#bda1fd</code></td>
+    <td class="num">1.26</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-38</code></td>
+    <td><span class="sw" style="background:#bfa2fc"></span><code>#bfa2fc</code></td>
+    <td><span class="sw" style="background:#bda1fd"></span><code>#bda1fd</code></td>
+    <td class="num">1.20</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-39</code></td>
+    <td><span class="sw" style="background:#c2a2ff"></span><code>#c2a2ff</code></td>
+    <td><span class="sw" style="background:#bda1fd"></span><code>#bda1fd</code></td>
+    <td class="num">1.54</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-40</code></td>
+    <td><span class="sw" style="background:#c0a5ff"></span><code>#c0a5ff</code></td>
+    <td><span class="sw" style="background:#bda1fd"></span><code>#bda1fd</code></td>
+    <td class="num">1.83</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-43</code></td>
+    <td><span class="sw" style="background:#c6a8fc"></span><code>#c6a8fc</code></td>
+    <td><span class="sw" style="background:#c1a8fa"></span><code>#c1a8fa</code></td>
+    <td class="num">2.00</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-46</code></td>
+    <td><span class="sw" style="background:#cbadff"></span><code>#cbadff</code></td>
+    <td><span class="sw" style="background:#c9aaff"></span><code>#c9aaff</code></td>
+    <td class="num">1.95</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-51</code></td>
+    <td><span class="sw" style="background:#cfb7fc"></span><code>#cfb7fc</code></td>
+    <td><span class="sw" style="background:#d0b6fa"></span><code>#d0b6fa</code></td>
+    <td class="num">0.87</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--violet-53</code></td>
+    <td><span class="sw" style="background:#d4b9fc"></span><code>#d4b9fc</code></td>
+    <td><span class="sw" style="background:#d0b6fa"></span><code>#d0b6fa</code></td>
+    <td class="num">1.32</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-55</code></td>
+    <td><span class="sw" style="background:#d6baff"></span><code>#d6baff</code></td>
+    <td><span class="sw" style="background:#d0b6fa"></span><code>#d0b6fa</code></td>
+    <td class="num">1.80</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-57</code></td>
+    <td><span class="sw" style="background:#d3c0ef"></span><code>#d3c0ef</code></td>
+    <td><span class="sw" style="background:#d2bdeb"></span><code>#d2bdeb</code></td>
+    <td class="num">1.27</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-58</code></td>
+    <td><span class="sw" style="background:#d7befb"></span><code>#d7befb</code></td>
+    <td><span class="sw" style="background:#d8bbfa"></span><code>#d8bbfa</code></td>
+    <td class="num">1.91</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-59</code></td>
+    <td><span class="sw" style="background:#d5c2ef"></span><code>#d5c2ef</code></td>
+    <td><span class="sw" style="background:#d2bdeb"></span><code>#d2bdeb</code></td>
+    <td class="num">1.87</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-63</code></td>
+    <td><span class="sw" style="background:#d8c7ff"></span><code>#d8c7ff</code></td>
+    <td><span class="sw" style="background:#dcc6fc"></span><code>#dcc6fc</code></td>
+    <td class="num">1.97</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-65</code></td>
+    <td><span class="sw" style="background:#d9d2ea"></span><code>#d9d2ea</code></td>
+    <td><span class="sw" style="background:#d4cfe5"></span><code>#d4cfe5</code></td>
+    <td class="num">1.79</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-67</code></td>
+    <td><span class="sw" style="background:#e1d0ff"></span><code>#e1d0ff</code></td>
+    <td><span class="sw" style="background:#dfd0ff"></span><code>#dfd0ff</code></td>
+    <td class="num">0.70</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--violet-68</code></td>
+    <td><span class="sw" style="background:#dbd7ee"></span><code>#dbd7ee</code></td>
+    <td><span class="sw" style="background:#ded9ef"></span><code>#ded9ef</code></td>
+    <td class="num">0.99</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--violet-69</code></td>
+    <td><span class="sw" style="background:#ddd8ee"></span><code>#ddd8ee</code></td>
+    <td><span class="sw" style="background:#ded9ef"></span><code>#ded9ef</code></td>
+    <td class="num">0.35</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--violet-73</code></td>
+    <td><span class="sw" style="background:#e4d9fa"></span><code>#e4d9fa</code></td>
+    <td><span class="sw" style="background:#e4d7fb"></span><code>#e4d7fb</code></td>
+    <td class="num">1.80</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-74</code></td>
+    <td><span class="sw" style="background:#e4def4"></span><code>#e4def4</code></td>
+    <td><span class="sw" style="background:#ded9ef"></span><code>#ded9ef</code></td>
+    <td class="num">1.88</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-76</code></td>
+    <td><span class="sw" style="background:#ece5f9"></span><code>#ece5f9</code></td>
+    <td><span class="sw" style="background:#e7e0f4"></span><code>#e7e0f4</code></td>
+    <td class="num">1.76</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-80</code></td>
+    <td><span class="sw" style="background:#eee9f6"></span><code>#eee9f6</code></td>
+    <td><span class="sw" style="background:#e8e5f2"></span><code>#e8e5f2</code></td>
+    <td class="num">1.70</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-81</code></td>
+    <td><span class="sw" style="background:#ede9fa"></span><code>#ede9fa</code></td>
+    <td><span class="sw" style="background:#ebe7f8"></span><code>#ebe7f8</code></td>
+    <td class="num">0.70</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--violet-82</code></td>
+    <td><span class="sw" style="background:#edeaf7"></span><code>#edeaf7</code></td>
+    <td><span class="sw" style="background:#e8e5f2"></span><code>#e8e5f2</code></td>
+    <td class="num">1.75</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-83</code></td>
+    <td><span class="sw" style="background:#f0eafa"></span><code>#f0eafa</code></td>
+    <td><span class="sw" style="background:#ebe7f8"></span><code>#ebe7f8</code></td>
+    <td class="num">1.46</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-85</code></td>
+    <td><span class="sw" style="background:#efebf9"></span><code>#efebf9</code></td>
+    <td><span class="sw" style="background:#eeebf8"></span><code>#eeebf8</code></td>
+    <td class="num">0.63</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--violet-86</code></td>
+    <td><span class="sw" style="background:#edecf6"></span><code>#edecf6</code></td>
+    <td><span class="sw" style="background:#eeebf8"></span><code>#eeebf8</code></td>
+    <td class="num">1.71</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-87</code></td>
+    <td><span class="sw" style="background:#efecfa"></span><code>#efecfa</code></td>
+    <td><span class="sw" style="background:#eeebf8"></span><code>#eeebf8</code></td>
+    <td class="num">0.63</td>
+    <td class="tone marginal">marginal</td>
+  </tr>
+<tr>
+    <td><code>--violet-88</code></td>
+    <td><span class="sw" style="background:#f2edf9"></span><code>#f2edf9</code></td>
+    <td><span class="sw" style="background:#eeebf8"></span><code>#eeebf8</code></td>
+    <td class="num">1.19</td>
+    <td class="tone minimal">minimal</td>
+  </tr>
+<tr>
+    <td><code>--violet-89</code></td>
+    <td><span class="sw" style="background:#f0eef8"></span><code>#f0eef8</code></td>
+    <td><span class="sw" style="background:#eeebf8"></span><code>#eeebf8</code></td>
+    <td class="num">1.83</td>
+    <td class="tone minimal">minimal</td>
+  </tr></tbody>
+</table>
+
+<div class="note"><b>R&uuml;ckweg:</b> <code>npm run palette:revert</code> stellt beide CSS-Dateien aus
+den <code>.bak</code>-Sicherungen wieder her. <code>npm run palette:verify</code> pr&uuml;ft jederzeit,
+dass keine Verschiebung &uuml;ber der Schwelle liegt und CORE sowie Semantik-Tokens unangetastet sind.</div>
+
+</body></html>

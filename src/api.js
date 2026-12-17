@@ -13,9 +13,17 @@ export async function api(path, method = 'GET', body) {
   let result;
   if (window.kontext) result = await window.kontext.request(method, `/api${path}`, body);
   else {
-    const response = await fetch(`/api${path}`, { method, headers: { 'Content-Type': 'application/json', 'X-Kontext-Demo': sessionKey() },
-      cache: 'no-store', body: body === undefined ? undefined : JSON.stringify(body) });
+    let response;
+    try {
+      response = await fetch(`/api${path}`, { method, headers: { 'Content-Type': 'application/json', 'X-Kontext-Demo': sessionKey() },
+        cache: 'no-store', body: body === undefined ? undefined : JSON.stringify(body) });
+    } catch {
+      // A network-level failure (offline, dev server restarting, proxy down) has no JSON body.
+      throw new Error('Der lokale Workspace ist nicht erreichbar. Läuft der Server noch?');
+    }
     result = { ok: response.ok, data: await response.json().catch(() => ({})) };
+    if (response.status === 403) throw new Error(result.data?.error
+      || 'Diese Browser-Sitzung darf nicht auf den Workspace zugreifen. Öffne die Seite direkt in diesem Tab und lade sie neu.');
   }
   if (!result.ok) throw new Error(result.data?.error || 'Die Verbindung zum Workspace ist fehlgeschlagen.');
   return result.data;
