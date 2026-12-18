@@ -58,7 +58,8 @@ export function createApi({ filename = ':memory:', demo = false, desktopToken = 
       const pathname = new URL(req.url, 'http://local').pathname;
       const method = req.method;
       const origin = req.headers.origin;
-      if (!pathname.startsWith('/api/') || (!demo && !isTrustedWebHost(req.headers.host) && !isTrustedWebHost(origin) && req.headers.host !== `127.0.0.1:${port}`)) throw new AppError(404, 'Nicht gefunden.');
+      const xfwd = req.headers['x-forwarded-host'];
+      if (!pathname.startsWith('/api/') || (!demo && !isTrustedWebHost(req.headers.host) && !isTrustedWebHost(origin) && !isTrustedWebHost(xfwd) && req.headers.host !== `127.0.0.1:${port}`)) throw new AppError(404, 'Nicht gefunden.');
       const extension = pathname.startsWith('/api/extension/');
       if (extension) {
         if (demo) throw new AppError(404, 'Die Erweiterung ist nur im Desktop verfügbar.');
@@ -123,7 +124,7 @@ export function createApi({ filename = ':memory:', demo = false, desktopToken = 
         }
         throw new AppError(404, 'Nicht gefunden.');
       }
-      if (!demo && !isTrustedWebHost(req.headers.host) && !isTrustedWebHost(origin) && (origin || !isToken(secret(req), desktopToken))) throw new AppError(401, 'Die Anfrage benötigt den lokalen Desktop-Zugriff.');
+      if (!demo && !isTrustedWebHost(req.headers.host) && !isTrustedWebHost(xfwd) && ((origin && !isTrustedWebHost(origin)) || !isToken(secret(req), desktopToken))) throw new AppError(401, 'Die Anfrage benötigt den lokalen Desktop-Zugriff.');
       const reply = (value, status = 200) => send(res, status, value);
       const body = (limit) => json(req, limit);
       if (method === 'GET' && pathname === '/api/bootstrap') {
