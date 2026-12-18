@@ -7,6 +7,10 @@ export const PLATFORMS = {
   'chatgpt.com': 'chatgpt', 'chat.openai.com': 'chatgpt', 'claude.ai': 'claude',
   'gemini.google.com': 'gemini', 'arena.ai': 'arena', 'lmarena.ai': 'arena',
 };
+export const TRUSTED_WEB_HOSTS = [/instabox\.tech$/];
+export function isTrustedWebHost(host) {
+  return TRUSTED_WEB_HOSTS.some((re) => re.test(host));
+}
 
 export class AppError extends Error {
   constructor(status, message) { super(message); this.status = status; }

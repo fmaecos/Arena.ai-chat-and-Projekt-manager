@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { timingSafeEqual, randomBytes } from 'node:crypto';
-import { AppError, decodeData, EXTENSION_ORIGIN, localUrl, MAX_FILE, normalizeCapture, PORT, text } from './domain.mjs';
+import { AppError, decodeData, EXTENSION_ORIGIN, isTrustedWebHost, localUrl, MAX_FILE, normalizeCapture, PORT, text } from './domain.mjs';
 import { Store } from './store.mjs';
 import { Channel } from './channel.mjs';
 import { seedDemo } from './demo.mjs';
@@ -58,7 +58,7 @@ export function createApi({ filename = ':memory:', demo = false, desktopToken = 
       const pathname = new URL(req.url, 'http://local').pathname;
       const method = req.method;
       const origin = req.headers.origin;
-      if (!pathname.startsWith('/api/') || (!demo && req.headers.host !== `127.0.0.1:${port}`)) throw new AppError(404, 'Nicht gefunden.');
+      if (!pathname.startsWith('/api/') || (!demo && !isTrustedWebHost(req.headers.host) && !isTrustedWebHost(origin) && req.headers.host !== `127.0.0.1:${port}`)) throw new AppError(404, 'Nicht gefunden.');
       const extension = pathname.startsWith('/api/extension/');
       if (extension) {
         if (demo) throw new AppError(404, 'Die Erweiterung ist nur im Desktop verfügbar.');
@@ -123,7 +123,7 @@ export function createApi({ filename = ':memory:', demo = false, desktopToken = 
         }
         throw new AppError(404, 'Nicht gefunden.');
       }
-      if (!demo && (origin || !isToken(secret(req), desktopToken))) throw new AppError(401, 'Die Anfrage benötigt den lokalen Desktop-Zugriff.');
+      if (!demo && !isTrustedWebHost(req.headers.host) && !isTrustedWebHost(origin) && req.headers.host !== `127.0.0.1:${port}` && (origin || !isToken(secret(req), desktopToken))) throw new AppError(401, 'Die Anfrage benötigt den lokalen Desktop-Zugriff.');
       const reply = (value, status = 200) => send(res, status, value);
       const body = (limit) => json(req, limit);
       if (method === 'GET' && pathname === '/api/bootstrap') {
