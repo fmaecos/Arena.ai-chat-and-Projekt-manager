@@ -33,11 +33,12 @@ const server = createServer((req, res) => {
     return;
   }
 
-  const filePath = join(dist, pathname === '/' ? '/index.html' : pathname);
+  const filePath = join(dist, pathname === '/' || !pathname.includes('.') ? '/index.html' : pathname);
   try {
     const stream = createReadStream(filePath);
     const ext = pathname.slice(pathname.lastIndexOf('.'));
-    res.writeHead(200, { 'Content-Type': mime[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    const contentType = mime[ext] || (pathname === '/' || !ext ? 'text/html; charset=utf-8' : 'application/octet-stream');
+    res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': 'no-store' });
     stream.pipe(res);
     stream.on('error', () => {
       if (!res.writableEnded) {
