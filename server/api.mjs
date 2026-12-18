@@ -123,7 +123,7 @@ export function createApi({ filename = ':memory:', demo = false, desktopToken = 
         }
         throw new AppError(404, 'Nicht gefunden.');
       }
-      if (!demo && !isTrustedWebHost(req.headers.host) && !isTrustedWebHost(origin) && req.headers.host !== `127.0.0.1:${port}` && (origin || !isToken(secret(req), desktopToken))) throw new AppError(401, 'Die Anfrage benötigt den lokalen Desktop-Zugriff.');
+      if (!demo && !isTrustedWebHost(req.headers.host) && !isTrustedWebHost(origin) && (origin || !isToken(secret(req), desktopToken))) throw new AppError(401, 'Die Anfrage benötigt den lokalen Desktop-Zugriff.');
       const reply = (value, status = 200) => send(res, status, value);
       const body = (limit) => json(req, limit);
       if (method === 'GET' && pathname === '/api/bootstrap') {
