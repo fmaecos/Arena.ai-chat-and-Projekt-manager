@@ -3772,3 +3772,40 @@ select option {
 .steps .extension-download:hover {
   text-decoration:none
 }
+
+.ai-web {
+  margin:10px 0 6px;
+  padding:10px 12px;
+  border:1px solid var(--border-soft);
+  border-radius:8px;
+  background:var(--slate-15);
+}
+.ai-web h4 {
+  margin:0 0 8px;
+  font-size:11px;
+  font-weight:660;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--slate-170);
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.ai-web-item {
+  display:block;
+  text-decoration:none;
+  padding:5px 0;
+  border-bottom:1px solid var(--slate-34);
+  color:var(--text);
+  font-size:12.5px;
+  line-height:1.4;
+}
+.ai-web-item:last-child { border-bottom:0 }
+.ai-web-item:hover { color:var(--light-violet) }
+.ai-web-url {
+  display:block;
+  font-size:10.5px;
+  color:var(--muted);
+  margin-top:2px;
+  word-break:break-all;
+}

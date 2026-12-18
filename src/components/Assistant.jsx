@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ArrowUp, AudioLines, Check, ChevronDown, Files, Globe2, Link2, Mic, MoreHorizontal, PanelRightClose, Settings2, Sparkles, Square, TextAlignStart, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowRight, ArrowUp, AudioLines, Check, ChevronDown, Files, Globe2, Link2, Mic, MoreHorizontal, PanelRightClose, Search, Settings2, Sparkles, Square, TextAlignStart, Volume2, VolumeX, X } from 'lucide-react';
 import { api, asBase64 } from '../api.js';
 import { RichText } from './Transcript.jsx';
 import { Button, IconButton, Menu, MenuItem, StatusDot } from './ui.jsx';
@@ -123,6 +123,7 @@ const workspaceLabels = { live: 'Live-Chat', archive: 'Chat-Archiv', projects: '
 const suggestions = [
   { icon: TextAlignStart, name: 'Chat zusammenfassen', value: 'Fasse den aktuellen Chat zusammen.', intent: 'summarize' },
   { icon: Files, name: 'Dateien durchsuchen', value: 'Zeige mir Dateien im Workspace.', intent: 'files' },
+  { icon: Globe2, name: 'Im Web suchen', value: '', intent: 'websearch' },
   { icon: Globe2, name: 'Chrome-Tab öffnen', value: 'Öffne ', fill: true },
 ];
 
@@ -131,6 +132,7 @@ export default function Assistant({ data, notify, onSettings, onSettingsChange, 
   const [turns, setTurns] = useState([]);
   const [busy, setBusy] = useState(false);
   const [includeChat, setIncludeChat] = useState(false);
+  const [webSearch, setWebSearch] = useState(false);
   const field = useRef(null);
   const scroll = useRef(null);
   const sending = useRef(false);
@@ -154,11 +156,11 @@ export default function Assistant({ data, notify, onSettings, onSettingsChange, 
     setTurns((current) => [...current.slice(-30), { id: `${id}-user`, role: 'user', content: body }]);
     try {
       const result = await api('/assistant', 'POST', {
-        prompt: body, includeChat: Boolean(includeChat && live), intent,
+        prompt: body, includeChat: Boolean(includeChat && live), webSearch, intent,
         history: turns.slice(-8).map(({ role, content }) => ({ role, content })),
       });
       setTurns((current) => [...current, { id, role: 'assistant', content: result.reply, source: result.source,
-        action: result.action, matches: result.matches, revision: live?.revision }]);
+        action: result.action, matches: result.matches, web: result.web, revision: live?.revision }]);
       if (spoken) speak(result.reply, notify);
     } catch (error) {
       notify(error.message, 'error');
@@ -208,6 +210,7 @@ export default function Assistant({ data, notify, onSettings, onSettingsChange, 
         {turn.role === 'assistant' && <div className="ai-turn-label"><Sparkles size={13} /><strong>Kontext</strong>{turn.source && <span>{turn.source}</span>}</div>}
         <RichText>{turn.content}</RichText>
         {turn.matches?.map((file) => <button key={file.id} className="ai-file" onClick={() => onFile(file)}><Files size={14} /><span>{file.path}</span><ArrowRight size={13} /></button>)}
+        {turn.web?.results?.length && <div className="ai-web"><h4><Globe2 size={13} /> Web-Suche ({turn.web.engine})</h4>{turn.web.results.map((r) => <a key={r.url} href={r.url} target="_blank" rel="noopener noreferrer" className="ai-web-item"><span>{r.title}</span><span className="ai-web-url">{r.url}</span></a>)}</div>}
         {turn.action && <div className="action-card">
           <strong>{actions[turn.action.type]}</strong>
           {(turn.action.url || turn.action.name || workspaceLabels[turn.action.page]) && <p>{turn.action.url || turn.action.name || workspaceLabels[turn.action.page]}</p>}
@@ -221,8 +224,11 @@ export default function Assistant({ data, notify, onSettings, onSettingsChange, 
         <h3>{active ? 'Ich höre zu …' : 'Bereit, wenn du es bist.'}</h3>
         <p>Sprich mit Kontext, steuere Chrome<br className="assistant-break" /> oder arbeite mit deinem Archiv.</p>
       </div>
-      <div className="suggestions"><h3>Schnellbefehle</h3>{suggestions.map(({ icon: Icon, name, intent, value: suggestion, fill }) => <button className="suggestion" type="button" key={name} onClick={() => {
-        if (!fill) submit(suggestion, intent);
+      <div className="suggestions"><h3>Schnellbefehle</h3>      {suggestions.map(({ icon: Icon, name, intent, value: suggestion, fill }) => <button className="suggestion" type="button" key={name} onClick={() => {
+        if (!fill) {
+          if (intent === 'websearch') { setWebSearch(true); setValue(''); field.current?.focus(); return; }
+          submit(suggestion, intent);
+        }
         else { setValue(suggestion); field.current?.focus(); }
       }}><span className="suggestion-icon"><Icon size={16} /></span><span>{name}</span><ArrowRight size={15} className="suggestion-arrow" /></button>)}</div>
     </div>}
@@ -237,9 +243,10 @@ export default function Assistant({ data, notify, onSettings, onSettingsChange, 
         <div className="composer-actions"><div>
           <IconButton icon={active ? Square : Mic} className={active ? 'recording' : ''} label={active ? 'Aufnahme beenden' : 'Spracheingabe'} onClick={voice.toggle} disabled={working} />
           <IconButton icon={Link2} className={includeChat && live ? 'selected' : ''} label="Live-Chat als Kontext verwenden" aria-pressed={Boolean(includeChat && live)} disabled={!live} onClick={() => setIncludeChat(!includeChat)} />
+          <IconButton icon={Search} className={webSearch ? 'selected' : ''} label="Web-Suche verwenden" aria-pressed={webSearch} onClick={() => setWebSearch(!webSearch)} />
         </div><button type="submit" className="send-button" disabled={!value.trim() || busy} title="Nachricht senden" aria-label="Nachricht senden"><ArrowUp size={19} /></button></div>
       </form>
-      <div className="voice-footer"><button onClick={toggleSpeech}>{spoken ? <Volume2 size={13} /> : <VolumeX size={13} />} Sprachausgabe <span>{spoken ? 'an' : 'aus'}</span><ChevronDown size={11} /></button>{includeChat && live && <span className="context-label">Mit Chat-Kontext</span>}</div>
+      <div className="voice-footer"><button onClick={toggleSpeech}>{spoken ? <Volume2 size={13} /> : <VolumeX size={13} />} Sprachausgabe <span>{spoken ? 'an' : 'aus'}</span><ChevronDown size={11} /></button>{includeChat && live && <span className="context-label">Mit Chat-Kontext</span>}{webSearch && <span className="context-label">Mit Web-Suche</span>}</div>
     </div>
   </aside>;
 }

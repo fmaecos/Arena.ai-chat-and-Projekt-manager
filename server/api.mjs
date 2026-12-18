@@ -4,7 +4,7 @@ import { AppError, decodeData, EXTENSION_ORIGIN, localUrl, MAX_FILE, normalizeCa
 import { Store } from './store.mjs';
 import { Channel } from './channel.mjs';
 import { seedDemo } from './demo.mjs';
-import { answerAssistant, transcribe } from './assistant.mjs';
+import { answerAssistant, transcribe, webSearch } from './assistant.mjs';
 import { ArchiveAgent } from './archive-agent.mjs';
 import { demoAgentServices, demoScope } from './demo-agent.mjs';
 import { appVersion, updateStatus } from './update.mjs';
@@ -247,6 +247,11 @@ export function createApi({ filename = ':memory:', demo = false, desktopToken = 
         if (assistantRequests >= 2) throw new AppError(429, 'Der Assistent beantwortet gerade andere Anfragen.');
         assistantRequests++;
         try { return reply(await answerAssistant(store, channel, await body(), fetcher)); } finally { assistantRequests--; }
+      }
+      if (method === 'POST' && pathname === '/api/web-search') {
+        const input = await body();
+        const query = requiredText(input.query, 200, 'Gib einen Suchbegriff ein.');
+        return reply(await webSearch(query, fetcher));
       }
       if (method === 'POST' && pathname === '/api/transcribe') return reply(await speech(await body(9 * 1024 * 1024)));
       if (method === 'GET' && pathname === '/api/agent') return reply({ run: agent.state() });

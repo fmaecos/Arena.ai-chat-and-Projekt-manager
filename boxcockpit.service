@@ -1,0 +1,21 @@
+[Unit]
+Description=Kontext — Local Workspace Assistant
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=user
+WorkingDirectory=/data/boxcockpit/app
+ExecStart=/usr/local/bin/node server/standalone.mjs
+Environment=NODE_ENV=production
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=kontext
+
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

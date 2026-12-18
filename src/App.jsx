@@ -10,7 +10,7 @@ import { TasksView } from './views/Tasks.jsx';
 import ArchiveAgentView from './views/ArchiveAgent.jsx';
 
 const navItems = [
-  ['agent', ScanLine, 'Archiv-Agent'], ['live', MessageSquare, 'Live-Chat'], ['archive', Archive, 'Chat-Archiv'], ['projects', Folder, 'Projekte'], ['tasks', ListTodo, 'Aufgaben'], ['files', FolderOpen, 'Dateien'], ['code', Code2, 'Code-Ansicht'],
+  ['chat', MessageSquare, '💬 Chat'], ['agent', ScanLine, 'Archiv-Agent'], ['live', MessageSquare, 'Live-Chat'], ['archive', Archive, 'Chat-Archiv'], ['projects', Folder, 'Projekte'], ['tasks', ListTodo, 'Aufgaben'], ['files', FolderOpen, 'Dateien'], ['code', Code2, 'Code-Ansicht'],
 ];
 const initialView = { page: 'agent' };
 const statusName = { demo: 'Chrome-Demo', connected: 'Chrome verbunden', offline: 'Chrome offline', unpaired: 'Chrome nicht gekoppelt' };
@@ -24,7 +24,7 @@ function Sidebar({ data, view, navigate, openSettings, openDialog }) {
     </button>
     <div className="sidebar-scroll scroll-region"><div className="sidebar-section main-nav"><span className="sidebar-label">Arbeitsbereich</span>
       {navItems.map(([page, Icon, label]) => <button type="button" key={page} title={label} className={`nav-item${view.page === page ? ' active' : ''}`} aria-current={view.page === page ? 'page' : undefined}
-        onClick={() => navigate({ page })}><Icon size={17} /><span>{label}</span>
+        onClick={() => { if (page === 'chat') setAssistantVisible(true); else navigate({ page }); }}><Icon size={17} /><span>{label}</span>
         {page === 'live' && ['demo', 'connected'].includes(data?.browser?.connection) && <StatusDot />}
         {page === 'archive' && data?.chats?.length > 0 && <small className="nav-count">{data.chats.length}</small>}
         {page === 'tasks' && openTasks > 0 && <small className="nav-count" title={`${openTasks} offene Aufgaben`}>{openTasks}</small>}
